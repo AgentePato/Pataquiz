@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pataquiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juego de clase, alegre pero legible desde la última fila
+   PICTURE: pregunta enorme en el proyector, cuatro bloques de color con su letra
+   COLOUR and TYPE: papel crema, tinta casi negra, A rojo · B azul · C ámbar · D verde; Bricolage Grotesque + Atkinson Hyperlegible
+   LAYOUT: una columna; en el proyector la pregunta manda, en el móvil mandan los botones */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#111318);--card:light-dark(#ffffff,#1b1e25);--soft:light-dark(#f1eee6,#232730);--ink:light-dark(#15171d,#eeece6);--mute:light-dark(#5d5e66,#a5a6ad);--line:light-dark(#dcd8ce,#343843);--acc:#4b3fd1;--acc2:#e8a317;--ok:#15803d;--bad:#c42b36;--A:#d12f3a;--B:#2563d4;--C:#e8a317;--D:#15803d}
+:root[data-tema=navidad]{--acc:#b3122e;--acc2:#1f6f43}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.disp{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:2px solid var(--ink);position:relative;z-index:2;background:var(--bg)}
+.logo{font:800 22px/1 "Bricolage Grotesque",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--acc)}
+.pill{margin-inline-start:auto;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.pill:empty{display:none}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 80px}
+h2{font-size:clamp(28px,4.2vw,48px);line-height:1.04;margin:0 0 12px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:22px;margin:32px 0 12px;font-weight:800}
+p.lead{color:var(--mute);margin:0 0 22px;max-width:62ch}
+a{color:var(--acc)}
+button,.btn{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;min-height:46px;padding:10px 18px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+.btn,.b1{background:var(--ink);color:var(--bg)}
+.b2{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.b3{background:transparent;color:var(--mute);padding-inline:10px}
+.bdel{background:transparent;color:var(--bad);border:2px solid currentColor}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{background:color-mix(in srgb,var(--bad) 12%,transparent);border-left:5px solid var(--bad);padding:12px 16px;border-radius:8px;margin:0 0 18px}
+.err:empty{display:none}
+.hint{font-size:14px;color:var(--mute);margin:0}
+
+/* biblioteca */
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.kcard{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.kcard::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:linear-gradient(90deg,var(--A) 0 25%,var(--B) 25% 50%,var(--C) 50% 75%,var(--D) 75%)}
+.kcard[data-tema=navidad]::before{background:repeating-linear-gradient(90deg,#b3122e 0 18px,#fff 18px 26px,#1f6f43 26px 44px,#fff 44px 52px)}
+.kcard h4{font:800 22px/1.15 "Bricolage Grotesque",sans-serif;margin:6px 0 0;letter-spacing:-.01em}
+.kcard p{margin:0;color:var(--mute);font-size:15px}
+.kcard .tags{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.kcard .tags span{background:var(--soft);border-radius:99px;padding:3px 10px}
+.kcard .row{margin-top:auto;padding-top:6px}
+.kcard .row button{min-height:42px;padding:8px 14px;font-size:15px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;color:var(--mute)}
+.top{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+
+/* editor */
+.ed-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--mute)}
+.fld.wide{grid-column:1/-1}
+input[type=text],textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:70px}
+.chk{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--ok)}
+.qed{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.qed .qh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.qed .qh strong{font:800 18px "Bricolage Grotesque",sans-serif;margin-inline-end:auto}
+.qed .qh button{min-height:38px;padding:6px 10px;font-size:14px}
+.aed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px;margin:10px 0}
+.aed label.a{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center}
+.tag{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font:800 17px "Bricolage Grotesque",sans-serif}
+.tag.c2{color:#15171d}
+.t0{background:var(--A)}.t1{background:var(--B)}.t2{background:var(--C)}.t3{background:var(--D)}
+.cnt{font-size:12px;color:var(--mute);text-align:end}
+.cnt.over{color:var(--bad);font-weight:700}
+.dock{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:12px 0;margin-top:18px;z-index:3}
+
+/* juego */
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--mute);font-weight:700;margin-bottom:10px;flex-wrap:wrap}
+.bar{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
+.qtext{font:800 clamp(28px,4.6vw,58px)/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:0 0 26px;text-wrap:balance}
+.qtext.sm{font-size:clamp(22px,3vw,36px);margin-bottom:18px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;min-height:clamp(84px,14vh,140px);padding:14px 18px;border-radius:16px;color:#fff;font-weight:700;font-size:clamp(19px,2.4vw,30px);line-height:1.2;text-align:start;border:0;width:100%}
+.opt .tag{width:clamp(38px,4vw,52px);height:clamp(38px,4vw,52px);background:rgba(255,255,255,.22);font-size:clamp(20px,2.4vw,28px);color:inherit}
+.opt.o0{background:var(--A)}.opt.o1{background:var(--B)}.opt.o2{background:var(--C);color:#15171d}.opt.o3{background:var(--D)}
+.opt .n{font:800 clamp(20px,2.6vw,32px) "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.opt.dim{opacity:.28}
+.opt.win{outline:5px solid var(--ink);outline-offset:3px}
+.opt .ck{font-size:1.2em}
+.opt.mine{outline:5px solid var(--ink);outline-offset:3px}
+.opts.play .opt[disabled]:not(.mine){opacity:.3}
+.status{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.timer{font:800 clamp(40px,6vw,72px)/1 "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums;color:var(--acc)}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:28px;align-items:start}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.code{color:var(--acc);letter-spacing:.08em}
+.qr{background:#fff;padding:12px;border-radius:12px;line-height:0}.qr:empty{display:none}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin:16px 0}
+.chip{position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:8px 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;text-align:start}
+.chip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .s{font-size:12px;color:var(--mute)}
+.chip.on::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.rank{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:r}
+.rank li{counter-increment:r;display:grid;grid-template-columns:2em 1fr auto;gap:10px;align-items:center;padding:10px 14px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;font-weight:700}
+.rank li::before{content:counter(r);font-weight:800;color:var(--mute)}
+.rank li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin:22px 0}
+.podium div{background:var(--card);border-top:8px solid var(--ink);border-radius:10px 10px 0 0;padding:14px 10px;text-align:center;font:800 clamp(17px,2.2vw,26px)/1.2 "Bricolage Grotesque",sans-serif;overflow-wrap:anywhere}
+.podium div small{display:block;font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--mute);margin-top:4px}
+.podium .p1{min-height:220px;border-color:var(--C)}.podium .p2{min-height:165px;border-color:var(--B)}.podium .p3{min-height:120px;border-color:var(--A)}
+.big{font:800 clamp(44px,10vw,96px)/1 "Bricolage Grotesque",sans-serif;margin:8px 0 14px}
+.res-ok{color:var(--ok)}.res-bad{color:var(--bad)}
+.codein{font:800 30px/1 "Bricolage Grotesque",sans-serif;letter-spacing:.2em;text-transform:uppercase;width:7em;padding:10px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
+.namein{font:700 18px/1.2 "Atkinson Hyperlegible",sans-serif;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+details{margin-top:36px;border-top:1.5px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:700}
+details ol{padding-inline-start:20px;color:var(--mute)}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
+
+/* nieve */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;display:none}
+:root[data-tema=navidad] #snow{display:block}
+#snow span{position:absolute;top:-30px;color:light-dark(#9fb8d6,#dbe6f5);opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(240deg)}}
+
+@media (max-width:760px){.split,.join{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:72px}}
+@media (prefers-reduced-motion:reduce){#snow{display:none!important}.bar i{transition:none}}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header><a class="logo" href="./" id="logo">Pata<b>quiz</b></a><span class="pill" id="pill"></span></header>
+<main id="app"></main>
+<div id="snow" aria-hidden="true"></div>
+<script>
+{
+const app=document.getElementById('app'),pill=document.getElementById('pill');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const LET=['A','B','C','D'];
+const TIEMPOS=[5,10,20,30,60,90,120];
+const cleanName=s=>String(s||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,20);
+const slug=s=>String(s||'kahoot').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kahoot';
+const say=t=>pill.textContent=t||'';
+const setTema=t=>{if(t==='navidad')document.documentElement.dataset.tema='navidad';else delete document.documentElement.dataset.tema};
+// nieve
+{const s=document.getElementById('snow');let h='';for(let i=0;i<36;i++){const d=8+Math.random()*10;h+=`<span style="left:${Math.random()*100}%;font-size:${10+Math.random()*16}px;animation-duration:${d}s;animation-delay:${-Math.random()*d}s;--dx:${(Math.random()*120-60)|0}px">❄</span>`}s.innerHTML=h}
+
+/* ================= DATOS ================= */
+function norm(d){
+ if(!d||typeof d!=='object')throw Error('El archivo no tiene formato de kahoot.');
+ const pq=d.preguntas||d.questions;
+ if(!Array.isArray(pq)||!pq.length)throw Error('El kahoot no tiene preguntas.');
+ const preguntas=pq.map((q,i)=>{
+  const txt=String(q.pregunta??q.question??'').trim();
+  if(!txt)throw Error(`La pregunta ${i+1} está vacía.`);
+  const raw=(q.respuestas||q.answers||[]).slice(0,4).map(x=>String(x??'').trim());
+  let c=q.correcta??q.correct??'';
+  c=(Array.isArray(c)?c:String(c).split(/[,;\s]+/)).map(Number).filter(n=>n>=1&&n<=raw.length);
+  const keep=[],cor=[];
+  raw.forEach((s,k)=>{if(s){if(c.includes(k+1))cor.push(keep.length+1);keep.push(s)}});
+  if(keep.length<2)throw Error(`La pregunta ${i+1} necesita al menos 2 respuestas.`);
+  if(!cor.length)throw Error(`La pregunta ${i+1} no tiene marcada la respuesta correcta.`);
+  const o={pregunta:txt,respuestas:keep,correcta:cor.length===1?cor[0]:cor};
+  const t=+q.tiempo;if(t>0)o.tiempo=Math.min(240,Math.round(t));
+  return o});
+ return{titulo:String(d.titulo??d.title??'Sin título').trim()||'Sin título',descripcion:String(d.descripcion??d.description??'').trim(),tema:d.tema==='navidad'?'navidad':'clasico',tiempo:Math.min(240,Math.max(5,+d.tiempo||20)),barajar:d.barajar!==false,preguntas};
+}
+const corOf=q=>Array.isArray(q.correcta)?q.correcta:[q.correcta];
+const LIB={repo:[],loaded:false};
+const mine=()=>store.get('pataquiz-mis')||[];
+const saveMine=a=>store.set('pataquiz-mis',a);
+async function loadRepo(){
+ let files=[];
+ const m=location.hostname.match(/^([^.]+)\.github\.io$/i);
+ if(m){const repo=location.pathname.split('/').filter(Boolean)[0]||m[1]+'.github.io';
+  try{const r=await fetch(`https://api.github.com/repos/${m[1]}/${repo}/contents/kahoots`);
+   if(r.ok)files=(await r.json()).filter(f=>f.type==='file'&&/\.json$/i.test(f.name)&&f.name!=='index.json').map(f=>({name:f.name,url:f.download_url}))}catch(e){}}
+ if(!files.length){try{const r=await fetch('kahoots/index.json',{cache:'no-store'});if(r.ok)files=(await r.json()).map(n=>({name:n,url:'kahoots/'+encodeURIComponent(n)}))}catch(e){}}
+ const out=await Promise.all(files.map(async f=>{try{const r=await fetch(f.url,{cache:'no-store'});if(!r.ok)throw Error('No se pudo abrir');return{id:'r:'+f.name,file:f.name,data:norm(await r.json())}}catch(e){return{id:'r:'+f.name,file:f.name,err:e.message}}}));
+ out.sort((a,b)=>(a.data?.titulo||a.file).localeCompare(b.data?.titulo||b.file,'es'));
+ LIB.repo=out;LIB.loaded=true;
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const toJSON=k=>JSON.stringify(k,null,2)+'\n';
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(Error('No se pudo cargar el lector de Excel. Revisa la conexión.'));document.head.appendChild(s)})}
+async function fromXLSX(buf,name){
+ await loadXLSX();
+ const wb=XLSX.read(buf,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
+ const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+ let h=-1;const map={};
+ for(let i=0;i<rows.length&&h<0;i++){const r=rows[i].map(x=>String(x).toLowerCase().trim());
+  if(r.some(x=>/^(question|pregunta)/.test(x))){h=i;r.forEach((x,k)=>{
+   if(/^(question|pregunta)/.test(x))map.q=k;
+   else{const a=x.match(/^(answer|respuesta)\s*(\d)/);if(a)map['a'+a[2]]=k;else if(/^(time|tiempo)/.test(x))map.t=k;else if(/^(correct|correcta)/.test(x))map.c=k}})}}
+ if(h<0)throw Error('No encuentro la fila de cabecera. Usa la plantilla de Kahoot o columnas «Pregunta», «Respuesta 1»…«Respuesta 4», «Tiempo», «Correcta».');
+ const pq=[];
+ for(const r of rows.slice(h+1)){const t=String(r[map.q]??'').trim();if(!t)continue;
+  pq.push({pregunta:t,respuestas:[1,2,3,4].map(n=>map['a'+n]!=null?String(r[map['a'+n]]??''):''),tiempo:map.t!=null?+r[map.t]||undefined:undefined,correcta:map.c!=null?String(r[map.c]??''):''})}
+ return norm({titulo:name.replace(/\.[^.]+$/,''),preguntas:pq});
+}
+async function importFile(f){
+ if(/\.json$/i.test(f.name))return norm(JSON.parse(await f.text()));
+ if(/\.(xlsx|xls|ods|csv)$/i.test(f.name))return fromXLSX(await f.arrayBuffer(),f.name);
+ throw Error('Solo puedo importar archivos .json o Excel (.xlsx).');
+}
+
+/* ================= BIBLIOTECA ================= */
+let homeMsg='';
+async function home(){
+ stopAll();setTema(null);say('');
+ const mk=(k,src,extra)=>`<article class="kcard" data-tema="${k.tema}"><h4>${esc(k.titulo)}</h4>${k.descripcion?`<p>${esc(k.descripcion)}</p>`:''}
+<div class="tags"><span>${k.preguntas.length} ${k.preguntas.length===1?'pregunta':'preguntas'}</span>${k.tema==='navidad'?'<span>Navidad</span>':''}${src}</div>${extra}</article>`;
+ const loc=mine();
+ const repoHtml=!LIB.loaded?'<p class="hint">Cargando…</p>':LIB.repo.length?`<div class="lib">${LIB.repo.map(r=>r.err?`<article class="kcard"><h4>${esc(r.file)}</h4><p class="res-bad">${esc(r.err)}</p></article>`:mk(r.data,'',`<div class="row"><button class="b1" data-play="${esc(r.id)}">Presentar</button><button class="b2" data-copy="${esc(r.id)}">Copiar y editar</button></div>`)).join('')}</div>`:'<div class="empty">Aún no hay kahoots publicados en la carpeta <code>kahoots/</code>.</div>';
+ const locHtml=loc.length?`<div class="lib">${loc.map(l=>mk(l.data,'<span>Borrador</span>',`<div class="row"><button class="b1" data-play="l:${esc(l.id)}">Presentar</button><button class="b2" data-edit="${esc(l.id)}">Editar</button><button class="b3" data-dl="${esc(l.id)}">Descargar .json</button></div>`)).join('')}</div>`:'<div class="empty">Lo que crees o importes se guarda aquí, en este navegador.</div>';
+ app.innerHTML=`<h2>Tus kahoots</h2>
+<p class="lead">Elige uno y pulsa <b>Presentar</b> en el proyector. El alumnado entra desde el móvil con el código o el QR.</p>
+<div class="err" role="alert">${esc(homeMsg)}</div>
+<div class="top"><button class="b1" id="new">Crear kahoot</button><label class="btn b2" tabindex="0">Importar .json o Excel<input type="file" id="imp" accept=".json,.xlsx,.xls,.ods,.csv" hidden></label><button class="b2" id="join">Jugar con un código</button></div>
+<h3>Publicados</h3>${repoHtml}
+<h3>Borradores en este navegador</h3>${locHtml}
+<details><summary>Cómo publicar un kahoot para tenerlo en cualquier ordenador</summary>
+<ol><li>Créalo o impórtalo aquí y pulsa <b>Descargar .json</b>.</li>
+<li>En GitHub, entra en la carpeta <code>kahoots</code> del repositorio y pulsa <b>Add file → Upload files</b>.</li>
+<li>Arrastra el archivo y pulsa <b>Commit changes</b>. En un par de minutos aparece en «Publicados».</li></ol>
+<p class="hint">Los borradores solo existen en este navegador: si borras los datos de navegación, se pierden.</p></details>`;
+ homeMsg='';
+ document.getElementById('new').onclick=()=>editor({id:rid(),data:{titulo:'',descripcion:'',tema:'clasico',tiempo:20,barajar:true,preguntas:[blankQ()]}},true);
+ document.getElementById('join').onclick=()=>{role='player';playerRender()};
+ const imp=document.getElementById('imp');
+ imp.parentElement.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();imp.click()}};
+ imp.onchange=async()=>{const f=imp.files[0];if(!f)return;try{const d=await importFile(f);const a=mine();const it={id:rid(),data:d};a.unshift(it);saveMine(a);editor(it,false)}catch(e){homeMsg='No se pudo importar «'+f.name+'»: '+e.message;home()}};
+ app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.play);if(k)startHost(k)});
+ app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.copy);if(!k)return;editor({id:rid(),data:JSON.parse(JSON.stringify(k))},true)});
+ app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.edit);if(it)editor(it,false)});
+ app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.dl);if(it)download(slug(it.data.titulo)+'.json',toJSON(it.data),'application/json')});
+ if(!LIB.loaded){await loadRepo();if(role===null&&!editing)home()}
+}
+function findK(id){if(id.startsWith('r:'))return LIB.repo.find(r=>r.id===id)?.data;const it=mine().find(x=>'l:'+x.id===id);return it?.data}
+
+/* ================= EDITOR ================= */
+let editing=null;
+const blankQ=()=>({pregunta:'',respuestas:['','','',''],correcta:[]});
+function editor(it,isNew){
+ stopAll();setTema(null);say('');
+ editing={id:it.id,isNew,data:JSON.parse(JSON.stringify(it.data))};
+ editing.data.preguntas.forEach(q=>{while(q.respuestas.length<4)q.respuestas.push('');q.correcta=corOf(q).filter(Boolean)});
+ edRender();
+}
+function edRender(msg){
+ const d=editing.data;
+ const opt=(v,sel,lbl)=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${lbl}</option>`;
+ app.innerHTML=`<h2>${editing.isNew?'Nuevo kahoot':'Editar kahoot'}</h2>
+<div class="err" role="alert" id="em">${esc(msg||'')}</div>
+<div class="ed-meta">
+<label class="fld wide">Título<input type="text" id="e-t" maxlength="95" value="${esc(d.titulo)}" placeholder="Por ejemplo: Informes de alta navideños"></label>
+<label class="fld wide">Descripción (opcional)<input type="text" id="e-d" maxlength="200" value="${esc(d.descripcion)}"></label>
+<label class="fld">Tema<select id="e-tema">${opt('clasico',d.tema,'Clásico')}${opt('navidad',d.tema,'Navidad (con nieve)')}</select></label>
+<label class="fld">Tiempo por pregunta<select id="e-tiempo">${TIEMPOS.map(t=>opt(t,d.tiempo,t+' segundos')).join('')}</select></label>
+<label class="chk" style="align-self:end;min-height:46px"><input type="checkbox" id="e-b" ${d.barajar?'checked':''}> Barajar el orden de las respuestas</label>
+</div>
+<h3>Preguntas (${d.preguntas.length})</h3>
+${d.preguntas.map((q,i)=>`<section class="qed" data-i="${i}">
+<div class="qh"><strong>${i+1}</strong>
+<button class="b3" data-mv="-1" ${i?'':'disabled'} aria-label="Subir pregunta ${i+1}">↑</button><button class="b3" data-mv="1" ${i<d.preguntas.length-1?'':'disabled'} aria-label="Bajar pregunta ${i+1}">↓</button><button class="b3" data-del aria-label="Borrar pregunta ${i+1}">Borrar</button></div>
+<textarea class="q-t" maxlength="200" rows="2" placeholder="Escribe la pregunta" aria-label="Texto de la pregunta ${i+1}">${esc(q.pregunta)}</textarea>
+<div class="cnt" data-max="120">${q.pregunta.length}/120</div>
+<div class="aed">${q.respuestas.map((r,k)=>`<label class="a"><span class="tag t${k}${k===2?' c2':''}">${LET[k]}</span><input type="text" class="q-a" maxlength="120" value="${esc(r)}" placeholder="Respuesta ${LET[k]}${k>1?' (opcional)':''}" aria-label="Respuesta ${LET[k]} de la pregunta ${i+1}"><span class="chk"><input type="checkbox" class="q-c" ${q.correcta.includes(k+1)?'checked':''} aria-label="Respuesta ${LET[k]} es correcta"> Correcta</span></label>`).join('')}</div>
+<label class="fld" style="max-width:260px">Tiempo<select class="q-time">${opt('',q.tiempo||'','Por defecto ('+d.tiempo+' s)')}${TIEMPOS.map(t=>opt(t,q.tiempo||'',t+' segundos')).join('')}</select></label>
+</section>`).join('')}
+<button class="b2" id="addq">+ Añadir pregunta</button>
+<div class="dock row"><button class="b1" id="save">Guardar</button><button class="b2" id="play">Guardar y presentar</button><button class="b2" id="dl">Descargar .json</button><button class="b3" id="back">Volver sin guardar</button>${editing.isNew?'':'<button class="bdel" id="rm" style="margin-inline-start:auto">Borrar kahoot</button>'}</div>`;
+ const q=s=>document.getElementById(s);
+ app.querySelectorAll('.q-t').forEach(t=>t.oninput=()=>{const c=t.nextElementSibling;c.textContent=t.value.length+'/120';c.classList.toggle('over',t.value.length>120)});
+ q('addq').onclick=()=>{collect();editing.data.preguntas.push(blankQ());edRender();const all=app.querySelectorAll('.q-t');all[all.length-1].focus()};
+ app.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{collect();const i=+b.closest('.qed').dataset.i,j=i+ +b.dataset.mv;const p=editing.data.preguntas;[p[i],p[j]]=[p[j],p[i]];edRender()});
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{collect();const i=+b.closest('.qed').dataset.i;if(editing.data.preguntas.length===1){edRender('Un kahoot necesita al menos una pregunta.');return}editing.data.preguntas.splice(i,1);edRender()});
+ q('save').onclick=()=>{const k=commit();if(k){homeMsg='';home()}};
+ q('play').onclick=()=>{const k=commit();if(k)startHost(k)};
+ q('dl').onclick=()=>{const k=validate();if(k)download(slug(k.titulo)+'.json',toJSON(k),'application/json')};
+ q('back').onclick=()=>{editing=null;home()};
+ const rm=q('rm');if(rm)rm.onclick=()=>{if(!confirm('¿Borrar «'+(editing.data.titulo||'este kahoot')+'» de este navegador?'))return;saveMine(mine().filter(x=>x.id!==editing.id));editing=null;home()};
+}
+function collect(){
+ const d=editing.data,v=id=>document.getElementById(id);
+ d.titulo=v('e-t').value;d.descripcion=v('e-d').value;d.tema=v('e-tema').value;d.tiempo=+v('e-tiempo').value;d.barajar=v('e-b').checked;
+ app.querySelectorAll('.qed').forEach(s=>{const q=d.preguntas[+s.dataset.i];q.pregunta=s.querySelector('.q-t').value;
+  q.respuestas=[...s.querySelectorAll('.q-a')].map(x=>x.value);
+  q.correcta=[...s.querySelectorAll('.q-c')].map((x,k)=>x.checked?k+1:0).filter(Boolean);
+  const t=s.querySelector('.q-time').value;if(t)q.tiempo=+t;else delete q.tiempo});
+}
+function validate(){
+ collect();
+ if(!editing.data.titulo.trim()){edRender('Ponle un título al kahoot.');document.getElementById('e-t').focus();return null}
+ try{return norm(editing.data)}catch(e){edRender(e.message);return null}
+}
+function commit(){
+ const k=validate();if(!k)return null;
+ const a=mine();const i=a.findIndex(x=>x.id===editing.id);
+ if(i>=0)a[i].data=k;else a.unshift({id:editing.id,data:k});
+ if(!saveMine(a)){edRender('No se pudo guardar en este navegador. Descarga el .json para no perderlo.');return null}
+ editing=null;return k;
+}
+
+/* ================= RED ================= */
+let role=null,peer=null;
+const H={k:null,code:'',conns:new Map(),pl:[],ph:'lobby',qi:0,ep:0,t0:0,secs:20,ans:{},ord:[],cor:[],cnt:[],timer:null};
+const P={conn:null,code:'',id:(()=>{try{let v=sessionStorage.getItem('pq-id');if(!v){v=rid();sessionStorage.setItem('pq-id',v)}return v}catch(e){return rid()}})(),name:store.get('pq-name')||'',joined:false,hs:null,key:'',t0:0,mine:null};
+const newCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join('');
+const base=()=>location.href.split('#')[0];
+const live=p=>p.peer&&H.conns.has(p.peer);
+function stopAll(){clearInterval(H.timer);if(peer){try{peer.destroy()}catch(e){}peer=null}H.conns.clear();P.conn=null;P.code='';P.joined=false;P.hs=null;role=null;
+ if(location.hash){history.replaceState(null,'',base())}}
+
+function startHost(k){
+ stopAll();editing=null;role='host';
+ Object.assign(H,{k,pl:[],ph:'lobby',qi:0,ans:{},code:newCode()});
+ setTema(k.tema);say('Abriendo sala…');hostRender();
+ if(!window.Peer){say('No se pudo cargar la conexión');return}
+ const open=()=>{peer=new Peer('pataquiz-'+H.code);
+  peer.on('open',()=>{pub();hostRender()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}H.code=newCode();open()}else say('Error de conexión: '+e.type)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('connection',c=>{H.conns.set(c.peer,c);
+   c.on('open',()=>send(c));
+   c.on('data',d=>onPlayer(c,d));
+   c.on('close',()=>{H.conns.delete(c.peer);pub();refresh()})})};
+ open();
+}
+function curQ(){const q=H.k.preguntas[H.qi];return{t:q.pregunta,opts:H.ord.map(i=>q.respuestas[i]),secs:H.secs}}
+function stateMsg(){const m={type:'state',ph:H.ph,qi:H.qi,ep:H.ep,total:H.k.preguntas.length,title:H.k.titulo,tema:H.k.tema,pl:H.pl.map(p=>({id:p.id,name:p.name,sc:p.sc,lr:p.lr}))};
+ if(H.ph==='q'||H.ph==='reveal')m.q=curQ();
+ if(H.ph==='reveal'){m.cor=H.cor;m.cnt=H.cnt}
+ return m}
+function send(c){try{c.open&&c.send(stateMsg())}catch(e){}}
+function pub(){for(const c of H.conns.values())send(c);if(role==='host')say('Sala '+H.code+' · '+H.pl.filter(live).length+' conectados')}
+function onPlayer(c,d){if(!d||typeof d!=='object')return;
+ if(d.type==='join'){const id=String(d.id||'').slice(0,12),name=cleanName(d.name);if(!id||!name)return;
+  let p=H.pl.find(x=>x.id===id);
+  if(p){p.name=name;p.peer=c.peer}else H.pl.push({id,name,peer:c.peer,sc:0,lr:-1});
+  pub();refresh()}
+ if(d.type==='ans'&&H.ph==='q'&&d.qi===H.qi&&d.ep===H.ep&&Number.isInteger(d.a)&&d.a>=0&&d.a<H.ord.length){
+  const p=H.pl.find(x=>x.peer===c.peer);
+  if(p&&!H.ans[p.id]){H.ans[p.id]={a:d.a,ms:Math.max(0,Math.min(H.secs*1000,+d.ms||0))};refresh()}}}
+function refresh(){if(role!=='host')return;if(H.ph==='q'){const n=document.getElementById('nans');if(n)n.textContent=answered();}else if(H.ph==='lobby')hostRender()}
+const answered=()=>`${Object.keys(H.ans).length} de ${H.pl.length} han respondido`;
+
+/* ================= PRESENTADOR ================= */
+const ranked=()=>H.pl.slice().sort((a,b)=>b.sc-a.sc);
+function hostRender(){
+ if(H.ph==='lobby')return hostLobby();
+ if(H.ph==='end')return hostEnd();
+ const q=H.k.preguntas[H.qi],rev=H.ph==='reveal',cq=curQ(),N=H.k.preguntas.length;
+ const opts=cq.opts.map((o,i)=>{const win=rev&&H.cor.includes(i);return `<div class="opt o${i}${rev?(win?' win':' dim'):''}"><span class="tag">${LET[i]}</span><span>${esc(o)}</span>${rev?`<span class="n">${win?'<span class="ck" aria-label="correcta">✓</span> ':''}${H.cnt[i]}</span>`:''}</div>`}).join('');
+ const left=Math.max(0,H.secs-(Date.now()-H.t0)/1000);
+ if(!rev){app.innerHTML=`<div class="meta"><span>Pregunta ${H.qi+1} de ${N}</span><span>Sala ${H.code}</span></div>
+<div class="bar"><i id="tb" style="width:${left/H.secs*100}%"></i></div>
+<p class="qtext">${esc(q.pregunta)}</p>
+<div class="opts">${opts}</div>
+<div class="status"><span class="timer" id="tl">${Math.ceil(left)}</span><span class="hint" id="nans" style="font-size:17px">${answered()}</span><button class="b2" id="rv">Revelar ya</button><button class="b3" id="exit">Terminar</button></div>`;
+  document.getElementById('rv').onclick=reveal;
+ }else{
+  const ok=Object.values(H.ans).filter(a=>H.cor.includes(a.a)).length;
+  app.innerHTML=`<div class="meta"><span>Pregunta ${H.qi+1} de ${N}</span><span>${ok} de ${H.pl.length} aciertos</span></div>
+<div class="split"><div><p class="qtext sm">${esc(q.pregunta)}</p><div class="opts">${opts}</div></div>
+<div><h3 style="margin-top:0">Clasificación</h3><ol class="rank">${ranked().slice(0,5).map(p=>`<li><span>${esc(p.name)}</span><span>${p.sc}</span></li>`).join('')||'<li><span>Sin jugadores</span><span></span></li>'}</ol></div></div>
+<div class="status"><button class="b1" id="nx">${H.qi+1<N?'Siguiente pregunta':'Ver el podio'}</button><button class="b3" id="exit">Terminar</button></div>`;
+  document.getElementById('nx').onclick=()=>H.qi+1<N?ask(H.qi+1):finish();
+ }
+ document.getElementById('exit').onclick=()=>{if(confirm('¿Terminar la partida? Se verá el podio con los puntos actuales.'))finish()};
+}
+function hostLobby(){
+ const url=base();
+ app.innerHTML=`<div class="join"><div><p class="meta" style="margin:0 0 4px"><span>${esc(H.k.titulo)} · ${H.k.preguntas.length} preguntas</span></p>
+<h2>Sala <span class="code">${H.code}</span></h2>
+<p class="lead">Escanead el QR o entrad en <b>${esc(url.replace(/^https?:\/\//,''))}</b>, pulsad <b>Jugar con un código</b> y escribid el código y vuestro nombre.</p></div><div id="qr" class="qr"></div></div>
+<p class="meta"><span>${H.pl.length} ${H.pl.length===1?'jugador':'jugadores'}</span>${H.pl.length?'<span>Toca un nombre para echarlo</span>':''}</p>
+<div class="chips">${H.pl.length?H.pl.map(p=>`<button class="chip${live(p)?' on':''}" data-id="${esc(p.id)}" aria-label="Echar a ${esc(p.name)}"><span class="n">${esc(p.name)}</span><span class="s">✕</span></button>`).join(''):'<p class="hint" style="grid-column:1/-1">Todavía no ha entrado nadie.</p>'}</div>
+<div class="row"><button class="b1" id="go" ${H.pl.length?'':'disabled'}>Empezar</button><button class="b3" id="cancel">Volver a mis kahoots</button></div>`;
+ if(peer&&peer.open&&window.QRCode){try{new QRCode(document.getElementById('qr'),{text:url+'#'+H.code,width:190,height:190,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const p=H.pl.find(x=>x.id===b.dataset.id);H.pl=H.pl.filter(x=>x!==p);if(p&&p.peer){const c=H.conns.get(p.peer);try{c&&c.send({type:'kick'})}catch(e){}}pub();hostRender()});
+ document.getElementById('go').onclick=()=>{if(!H.pl.length)return;H.pl.forEach(p=>{p.sc=0;p.lr=-1});H.ep=Date.now()%1e9;ask(0)};
+ document.getElementById('cancel').onclick=()=>home();
+}
+function ask(i){
+ const q=H.k.preguntas[i];
+ H.ph='q';H.qi=i;H.ans={};H.secs=q.tiempo||H.k.tiempo||20;
+ H.ord=q.respuestas.map((_,k)=>k);
+ if(H.k.barajar)for(let a=H.ord.length-1;a>0;a--){const b=Math.random()*(a+1)|0;[H.ord[a],H.ord[b]]=[H.ord[b],H.ord[a]]}
+ H.cor=H.ord.map((k,pos)=>corOf(q).includes(k+1)?pos:-1).filter(x=>x>=0);
+ H.pl.forEach(p=>p.lr=-1);H.t0=Date.now();pub();hostRender();
+ clearInterval(H.timer);H.timer=setInterval(()=>{const left=H.secs-(Date.now()-H.t0)/1000;
+  const tl=document.getElementById('tl'),tb=document.getElementById('tb');if(tl)tl.textContent=Math.max(0,Math.ceil(left));if(tb)tb.style.width=Math.max(0,left/H.secs*100)+'%';
+  const on=H.pl.filter(live);if(left<=0||(on.length&&on.every(p=>H.ans[p.id])))reveal()},250);
+}
+function reveal(){if(H.ph!=='q')return;clearInterval(H.timer);
+ H.cnt=H.ord.map(()=>0);
+ for(const p of H.pl){const a=H.ans[p.id];let pts=0;
+  if(a){H.cnt[a.a]++;if(H.cor.includes(a.a))pts=Math.round(1000*(1-a.ms/(H.secs*1000)/2))}
+  p.lr=a?pts:-1;p.sc+=pts}
+ H.ph='reveal';pub();hostRender()}
+function finish(){clearInterval(H.timer);H.ph='end';pub();hostRender()}
+function hostEnd(){const r=ranked();
+ const pod=[1,0,2].map(k=>r[k]?`<div class="p${k+1}">${esc(r[k].name)}<small>${r[k].sc} puntos</small></div>`:'<div style="visibility:hidden"></div>').join('');
+ app.innerHTML=`<h2>${esc(H.k.titulo)}</h2><p class="lead">Clasificación final</p>
+<div class="podium">${pod}</div><ol class="rank">${r.map(p=>`<li><span>${esc(p.name)}</span><span>${p.sc} pts</span></li>`).join('')}</ol>
+<div class="row" style="margin-top:20px"><button class="b1" id="again">Jugar otra vez</button><button class="b3" id="out">Volver a mis kahoots</button></div>`;
+ document.getElementById('again').onclick=()=>{H.ph='lobby';pub();hostRender()};
+ document.getElementById('out').onclick=()=>home();
+}
+
+/* ================= JUGADOR ================= */
+function startPlayer(code){
+ P.code=code.toUpperCase().trim();P.hs=null;say('Conectando a '+P.code+'…');
+ if(!window.Peer){say('No se pudo cargar la conexión');return}
+ if(!peer||peer.destroyed){peer=new Peer();
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){P.code='';P.joined=false;say('');playerRender('No hay ninguna sala con ese código.')}else say('Error de conexión')});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+ const go=()=>{const c=peer.connect('pataquiz-'+P.code,{reliable:true});P.conn=c;
+  c.on('open',()=>{say('Sala '+P.code);c.send({type:'join',id:P.id,name:P.name})});
+  c.on('data',d=>{if(d&&d.type==='state'){P.hs=d;setTema(d.tema);playerRender()}else if(d&&d.type==='kick'){P.joined=false;P.code='';try{c.close()}catch(e){}say('');playerRender('Te han sacado de la sala.')}});
+  c.on('close',()=>{if(!P.code||P.conn!==c)return;say('Desconectado. Reintentando…');setTimeout(()=>P.code&&P.conn===c&&go(),1500)})};
+ peer.open?go():peer.once('open',go);
+}
+function playerRender(msg){
+ if(!P.code||!P.joined){const pre=P.code||(location.hash||'').slice(1).replace(/[^A-Za-z]/g,'').slice(0,4).toUpperCase();
+  app.innerHTML=`<h2>Entra en la sala</h2><p class="lead">Escribe el código que sale en el proyector y tu nombre.</p>
+<div class="err" role="alert">${esc(msg||'')}</div>
+<form id="f" style="display:grid;gap:12px;max-width:420px"><input id="code" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(pre)}" placeholder="ABCD" aria-label="Código de sala">
+<input id="nm" class="namein" maxlength="20" autocomplete="nickname" value="${esc(P.name)}" placeholder="Tu nombre" aria-label="Tu nombre"><button class="b1">Entrar</button></form>
+<p style="margin-top:22px"><button class="b3" id="bk">Volver al inicio</button></p>`;
+  const nm=document.getElementById('nm');(pre.length===4?nm:document.getElementById('code')).focus();
+  document.getElementById('bk').onclick=()=>home();
+  document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=document.getElementById('code').value.replace(/[^A-Za-z]/g,'');const n=cleanName(nm.value);
+   if(v.length!==4){playerRender('El código tiene 4 letras.');return}if(!n){playerRender('Escribe tu nombre.');return}
+   P.name=n;store.set('pq-name',n);P.joined=true;role='player';
+   if(P.conn&&P.conn.open&&P.code===v.toUpperCase())P.conn.send({type:'join',id:P.id,name:P.name});else{try{P.conn&&P.conn.close()}catch(x){}P.conn=null;P.code='';startPlayer(v)}
+   playerRender()};return}
+ const hs=P.hs;
+ if(!hs){app.innerHTML=`<h2>Conectando con la sala ${esc(P.code)}…</h2><p class="lead">Si tarda mucho, revisa el código.</p><button class="b2" id="bk">Cambiar código</button>`;document.getElementById('bk').onclick=()=>{const c=P.conn;P.conn=null;P.code='';P.joined=false;try{c&&c.close()}catch(e){}playerRender()};return}
+ const me=(hs.pl||[]).find(p=>p.id===P.id);
+ if(!me){app.innerHTML=`<h2>Entrando…</h2><p class="lead">Esperando a que la sala te acepte.</p>`;return}
+ const nm=esc(me.name),sc=me.sc||0;
+ const key=hs.ph+':'+hs.ep+':'+hs.qi;
+ if(key!==P.key){P.key=key;if(hs.ph==='q'){P.t0=Date.now();P.mine=null}}
+ if(hs.ph==='lobby'){app.innerHTML=`<p class="meta"><span>${esc(hs.title)}</span></p><h2>¡Dentro, ${nm}!</h2><p class="lead">¿Ves tu nombre en el proyector? Empezamos enseguida.</p><button class="b2" id="ch">Cambiar nombre</button>`;document.getElementById('ch').onclick=()=>{P.joined=false;playerRender()};return}
+ const pos=(hs.pl||[]).slice().sort((a,b)=>b.sc-a.sc).findIndex(p=>p.id===P.id)+1,tot=(hs.pl||[]).length;
+ if(hs.ph==='end'){app.innerHTML=`<h2>Fin del juego</h2><p class="big">${pos}º</p><p class="lead">${nm}, has hecho ${sc} puntos. Mira el podio en el proyector.</p>`;return}
+ const q=hs.q;if(!q)return;
+ const head=`<div class="meta"><span>Pregunta ${hs.qi+1} de ${hs.total}</span><span>${nm} · ${sc} pts</span></div>`;
+ if(hs.ph==='q'){app.innerHTML=`${head}<p class="qtext sm">${esc(q.t)}</p>
+<div class="opts play">${q.opts.map((o,i)=>`<button class="opt o${i}${P.mine===i?' mine':''}" data-a="${i}" ${P.mine!=null?'disabled':''}><span class="tag">${LET[i]}</span><span>${esc(o)}</span><span></span></button>`).join('')}</div>
+${P.mine!=null?'<p class="lead" style="margin-top:18px">Respuesta enviada. Mira el proyector.</p>':''}`;
+  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(P.mine!=null)return;P.mine=+b.dataset.a;try{P.conn.send({type:'ans',qi:hs.qi,ep:hs.ep,a:P.mine,ms:Date.now()-P.t0})}catch(e){}playerRender()});return}
+ if(hs.ph==='reveal'){const pts=me.lr,ok=pts>0;
+  app.innerHTML=`${head}<p class="big ${ok?'res-ok':'res-bad'}">${pts==null||pts<0?'Sin respuesta':ok?'✓ +'+pts:'✗ Fallo'}</p>
+<p class="lead" style="margin-bottom:10px">Vas ${pos}º de ${tot}.</p>
+<p class="hint" style="margin-bottom:8px">${hs.cor.length>1?'Respuestas correctas':'Respuesta correcta'}:</p>
+<div class="opts">${hs.cor.map(i=>`<div class="opt o${i}"><span class="tag">${LET[i]}</span><span>${esc(q.opts[i])}</span><span></span></div>`).join('')}</div>`}
+}
+
+/* ================= ARRANQUE ================= */
+document.getElementById('logo').onclick=e=>{if(role==='host'&&H.ph!=='lobby'&&H.ph!=='end'&&!confirm('¿Salir de la partida?')){e.preventDefault();return}};
+if(/^#[A-Za-z]{4}$/.test(location.hash)){role='player';P.code=location.hash.slice(1).toUpperCase();P.code='';playerRender()}else home();
+}
+</script>
+</body>
+</html>

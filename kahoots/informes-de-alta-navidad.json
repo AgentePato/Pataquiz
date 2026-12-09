@@ -1,0 +1,64 @@
+{
+  "titulo": "Informes de alta navideños",
+  "descripcion": "Comprensión de informes de alta y anatomía, con polvorones, renos y cuñados.",
+  "tema": "navidad",
+  "tiempo": 20,
+  "barajar": true,
+  "preguntas": [
+    {
+      "pregunta": "Tras comerse 40 polvorones, el paciente tiene dolor en el hipocondrio derecho. ¿Qué órgano está ahí?",
+      "respuestas": ["Hígado", "Bazo", "Apéndice", "Colon sigmoide"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Papá Noel se cae por la chimenea y se fractura el extremo distal del radio. ¿Dónde está la fractura?",
+      "respuestas": ["Muñeca", "Codo", "Hombro", "Tobillo"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Al cuñado le duele el epigastrio después de la cena de Nochebuena. ¿Dónde le duele?",
+      "respuestas": ["En la parte superior central del abdomen", "En la fosa ilíaca derecha", "En la zona lumbar", "En el hipogastrio"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Rudolph llega a Urgencias con «epistaxis». ¿Qué le pasa?",
+      "respuestas": ["Sangra por la nariz", "Vomita sangre", "Tose con sangre", "Le gotea moco por la nariz"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Un paciente se atraganta con turrón. ¿Qué estructura cierra la tráquea al tragar?",
+      "respuestas": ["Epiglotis", "Úvula", "Amígdalas", "Cuerdas vocales"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Tras la Nochevieja, ingresa un paciente con «pancreatitis aguda de origen enólico». ¿Cuál es la causa?",
+      "respuestas": ["El alcohol", "Cálculos biliares", "Un traumatismo", "Un fármaco"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Un diabético se come la bandeja de mantecados y tiene «hiperglucemia». ¿Qué le pasa?",
+      "respuestas": ["Tiene la glucosa alta en sangre", "Tiene la glucosa baja en sangre", "Tiene exceso de grasa en sangre", "Tiene el azúcar alto en la orina"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Un niño se traga una bola del árbol y la tiene en el esófago. ¿Qué une el esófago?",
+      "respuestas": ["La faringe con el estómago", "La boca con la tráquea", "El estómago con el duodeno", "La laringe con los bronquios"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Un paje se pasa la noche cargando regalos y le diagnostican «lumbalgia». ¿Dónde le duele?",
+      "respuestas": ["En la parte baja de la espalda", "En el cuello", "En el pecho", "En la rodilla"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "Después de un atracón de turrón duro, el paciente refiere «disfagia». ¿Qué le pasa?",
+      "respuestas": ["Le cuesta tragar", "Le cuesta respirar", "Le cuesta hablar", "Tiene acidez"],
+      "correcta": 1
+    },
+    {
+      "pregunta": "El cuñado se corta cortando jamón. En el informe pone «herida incisa en eminencia tenar». ¿Dónde se ha cortado?",
+      "respuestas": ["En la base del pulgar", "En la base del meñique", "En el dorso de la mano", "En la muñeca"],
+      "correcta": 1
+    }
+  ]
+}
