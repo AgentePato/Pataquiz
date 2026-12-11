@@ -25,13 +25,6 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(
 .vip svg{width:36px;height:36px;flex:none}
 .vip[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#15171d}
 body.jugando .vip{display:none}
-.vipbox{max-width:620px;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:22px}
-.vipbox .pato{width:96px;height:96px;float:right;margin:0 0 10px 14px}
-.vipbox ol{padding-inline-start:20px;margin:8px 0 16px}
-.vipbox li{margin-bottom:4px}
-input[type=password]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:5px solid var(--ok);padding:12px 16px;border-radius:8px;margin:0 0 18px}
-.ok:empty{display:none}
 .pill:empty{display:none}
 main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 80px}
 h2{font-size:clamp(28px,4.2vw,48px);line-height:1.04;margin:0 0 12px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
@@ -142,7 +135,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<header><a class="logo" href="./" id="logo">Pata<b>quiz</b></a><div class="hr"><span class="pill" id="pill"></span><button class="vip" id="vip" aria-pressed="false" title="Very Important Pato: panel de administración"><svg viewBox="0 0 64 64" aria-hidden="true"><!-- pato médico -->
+<header><a class="logo" href="./" id="logo">Pata<b>quiz</b></a><div class="hr"><span class="pill" id="pill"></span><button class="vip" id="vip" aria-pressed="false" title="Very Important Pato: perfil de administrador"><svg viewBox="0 0 64 64" aria-hidden="true"><!-- pato médico -->
 <ellipse cx="34" cy="50" rx="22" ry="12" fill="#f6c91d"/><circle cx="30" cy="28" r="17" fill="#ffd93b"/>
 <path d="M44 28c7-2 13 0 15 3-3 3-9 4-15 2z" fill="#f28a1a"/><circle cx="35" cy="23" r="3" fill="#15171d"/><circle cx="36" cy="22" r="1" fill="#fff"/>
 <path d="M13 19c4-9 30-11 34 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M13 19c4-9 30-11 34 0" fill="none" stroke="#9aa3ad" stroke-width="1.5"/>
@@ -188,64 +181,6 @@ function norm(d){
 }
 const corOf=q=>Array.isArray(q.correcta)?q.correcta:[q.correcta];
 const LIB={repo:[],loaded:false};
-
-/* ================= VIP (Very Important Pato) =================
-   La web es estática: cualquier contraseña escrita aquí se podría leer en el código.
-   La llave VIP es un token de GitHub con permiso de escritura en este repositorio; se guarda
-   solo en el navegador donde se mete y es lo que permite publicar, editar y borrar kahoots. */
-const REPO=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/i);
- if(m)return{o:m[1],r:location.pathname.split('/').filter(Boolean)[0]||m[1]+'.github.io'};
- return{o:'AgentePato',r:'Pataquiz'}})();
-const vip=()=>store.get('pataquiz-vip');
-const b64=s=>{let t='';for(const x of new TextEncoder().encode(s))t+=String.fromCharCode(x);return btoa(t)};
-async function gh(path,opt={}){
- const v=vip();
- const r=await fetch(`https://api.github.com/repos/${REPO.o}/${REPO.r}/${path}`,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',...(v?{Authorization:'Bearer '+v.token}:{}),...(opt.headers||{})}});
- if(r.status===404&&!opt.method)return null;
- if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
-  if(r.status===401)throw Error('La llave VIP ya no vale (puede haber caducado). Sal del modo VIP y vuelve a entrar con una nueva.');
-  if(r.status===403||r.status===404)throw Error('La llave VIP no tiene permiso para escribir en el repositorio. Revisa que tenga «Contents: Read and write».');
-  if(r.status===409)throw Error('Alguien ha cambiado el kahoot a la vez. Vuelve a abrirlo e inténtalo otra vez.');
-  throw Error('GitHub respondió '+r.status+(m?': '+m:''))}
- return r.status===204?null:r.json();
-}
-const ghPath=f=>'contents/kahoots/'+encodeURIComponent(f);
-async function putFile(file,text,msg){const cur=await gh(ghPath(file));
- return gh(ghPath(file),{method:'PUT',body:JSON.stringify({message:msg,content:b64(text),...(cur?{sha:cur.sha}:{})})})}
-async function delFile(file,msg){const cur=await gh(ghPath(file));if(!cur)return;
- await gh(ghPath(file),{method:'DELETE',body:JSON.stringify({message:msg,sha:cur.sha})})}
-const syncIndex=()=>putFile('index.json',JSON.stringify(LIB.repo.map(r=>r.file).sort(),null,1)+'\n','Actualiza la lista de kahoots');
-function freeName(titulo){const b=slug(titulo);let n=b+'.json',i=2;while(n==='index.json'||LIB.repo.some(r=>r.file===n))n=`${b}-${i++}.json`;return n}
-const sortLib=()=>LIB.repo.sort((a,b)=>(a.data?.titulo||a.file).localeCompare(b.data?.titulo||b.file,'es'));
-function vipBtn(){const b=document.getElementById('vip');b.setAttribute('aria-pressed',vip()?'true':'false');b.title=vip()?'Panel VIP (estás dentro como '+vip().login+')':'Very Important Pato: entrar al panel de administración'}
-function vipLogin(msg){
- stopAll();editing=null;setTema(null);say('');
- app.innerHTML=`<h2>Panel VIP</h2><p class="lead">Very Important Pato: desde aquí se crean, editan, publican y borran los kahoots.</p>
-<div class="vipbox">${document.querySelector('#vip svg').outerHTML.replace('<svg','<svg class="pato"')}
-<p style="margin-top:0">Para entrar hace falta la <b>llave VIP</b>: un token de GitHub con permiso para escribir en el repositorio <code>${esc(REPO.o+'/'+REPO.r)}</code>. Solo se crea una vez:</p>
-<ol><li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> con la cuenta dueña del repositorio.</li>
-<li>Ponle un nombre (por ejemplo, «Pataquiz VIP») y la caducidad que quieras.</li>
-<li>En <b>Repository access</b>, elige <b>Only select repositories</b> y marca <b>${esc(REPO.r)}</b>.</li>
-<li>En <b>Permissions → Repository permissions → Contents</b>, elige <b>Read and write</b>.</li>
-<li>Pulsa <b>Generate token</b>, cópialo y pégalo aquí.</li></ol>
-<div class="err" role="alert">${esc(msg||'')}</div>
-<form id="vf" style="display:grid;gap:12px"><label class="fld">Llave VIP<input type="password" id="vt" autocomplete="off" placeholder="github_pat_…"></label>
-<div class="row"><button class="b1" id="vgo">Entrar</button><button type="button" class="b3" id="vbk">Volver</button></div></form>
-<p class="hint" style="margin-top:14px">La llave se queda guardada en este navegador. En un ordenador compartido, pulsa <b>Salir del modo VIP</b> al acabar.</p></div>`;
- const t=document.getElementById('vt');t.focus();
- document.getElementById('vbk').onclick=()=>home();
- document.getElementById('vf').onsubmit=async e=>{e.preventDefault();const token=t.value.trim();if(!token){vipLogin('Pega la llave VIP.');return}
-  const go=document.getElementById('vgo');go.disabled=true;go.textContent='Comprobando…';
-  try{const h={Accept:'application/vnd.github+json',Authorization:'Bearer '+token};
-   const r=await fetch(`https://api.github.com/repos/${REPO.o}/${REPO.r}`,{headers:h,cache:'no-store'});
-   if(r.status===401)throw Error('Esa llave no es válida o ha caducado.');
-   if(!r.ok)throw Error('Esa llave no da acceso al repositorio '+REPO.o+'/'+REPO.r+'.');
-   const repo=await r.json();if(repo.permissions&&!repo.permissions.push)throw Error('Esa llave no tiene permiso para escribir en el repositorio.');
-   const u=await fetch('https://api.github.com/user',{headers:h}).then(x=>x.ok?x.json():{}).catch(()=>({}));
-   store.set('pataquiz-vip',{token,login:u.login||REPO.o});vipBtn();homeMsg='';homeOk='¡Bienvenido, Very Important Pato!';LIB.loaded=false;home()}
-  catch(err){vipLogin(err.message)}};
-}
-function vipLogout(){localStorage.removeItem('pataquiz-vip');vipBtn();home()}
 const mine=()=>store.get('pataquiz-mis')||[];
 const saveMine=a=>store.set('pataquiz-mis',a);
 async function loadRepo(){
@@ -254,11 +189,10 @@ async function loadRepo(){
  if(m){const repo=location.pathname.split('/').filter(Boolean)[0]||m[1]+'.github.io';
   try{const r=await fetch(`https://api.github.com/repos/${m[1]}/${repo}/contents/kahoots`);
    if(r.ok)files=(await r.json()).filter(f=>f.type==='file'&&/\.json$/i.test(f.name)&&f.name!=='index.json').map(f=>({name:f.name,url:f.download_url}))}catch(e){}}
- // En modo VIP se lee directamente de GitHub con la llave: así se ven los cambios recién publicados.
- if(vip())try{const l=await gh('contents/kahoots');if(Array.isArray(l))files=l.filter(f=>f.type==='file'&&/\.json$/i.test(f.name)&&f.name!=='index.json').map(f=>({name:f.name,api:true}))}catch(e){}
  if(!files.length){try{const r=await fetch('kahoots/index.json',{cache:'no-store'});if(r.ok)files=(await r.json()).map(n=>({name:n,url:'kahoots/'+encodeURIComponent(n)}))}catch(e){}}
- const out=await Promise.all(files.map(async f=>{try{const r=f.api?await fetch(`https://api.github.com/repos/${REPO.o}/${REPO.r}/${ghPath(f.name)}`,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+vip().token}}):await fetch(f.url,{cache:'no-store'});if(!r.ok)throw Error('No se pudo abrir');return{id:'r:'+f.name,file:f.name,data:norm(await r.json())}}catch(e){return{id:'r:'+f.name,file:f.name,err:e.message}}}));
- LIB.repo=out;sortLib();LIB.loaded=true;
+ const out=await Promise.all(files.map(async f=>{try{const r=await fetch(f.url,{cache:'no-store'});if(!r.ok)throw Error('No se pudo abrir');return{id:'r:'+f.name,file:f.name,data:norm(await r.json())}}catch(e){return{id:'r:'+f.name,file:f.name,err:e.message}}}));
+ out.sort((a,b)=>(a.data?.titulo||a.file).localeCompare(b.data?.titulo||b.file,'es'));
+ LIB.repo=out;LIB.loaded=true;
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const toJSON=k=>JSON.stringify(k,null,2)+'\n';
@@ -285,64 +219,51 @@ async function importFile(f){
 }
 
 /* ================= BIBLIOTECA ================= */
-let homeMsg='',homeOk='';
+// Perfil VIP (Very Important Pato) = administrador. De momento no tiene contraseña:
+// basta con pulsar el botón VIP, y el modo se recuerda en este navegador.
+const isVip=()=>store.get('pataquiz-vip')===true;
+function vipBtn(){const b=document.getElementById('vip'),on=isVip();b.setAttribute('aria-pressed',String(on));b.title=on?'Estás en el perfil VIP (administrador)':'Very Important Pato: perfil de administrador'}
+let homeMsg='';
 async function home(){
  stopAll();editing=null;setTema(null);say('');vipBtn();
- const V=vip();
+ const V=isVip();
  const mk=(k,src,extra)=>`<article class="kcard" data-tema="${k.tema}"><h4>${esc(k.titulo)}</h4>${k.descripcion?`<p>${esc(k.descripcion)}</p>`:''}
 <div class="tags"><span>${k.preguntas.length} ${k.preguntas.length===1?'pregunta':'preguntas'}</span>${k.tema==='navidad'?'<span>Navidad</span>':''}${src}</div>${extra}</article>`;
- const repoHtml=!LIB.loaded?'<p class="hint">Cargando…</p>':LIB.repo.length?`<div class="lib">${LIB.repo.map(r=>r.err?`<article class="kcard"><h4>${esc(r.file)}</h4><p class="res-bad">${esc(r.err)}</p>${V?`<div class="row"><button class="bdel" data-rmfile="${esc(r.file)}">Borrar</button></div>`:''}</article>`:mk(r.data,'',`<div class="row"><button class="b1" data-play="${esc(r.id)}">Presentar</button>${V?`<button class="b2" data-editr="${esc(r.id)}">Editar</button><button class="b3" data-copy="${esc(r.id)}">Duplicar</button>`:''}</div>`)).join('')}</div>`:'<div class="empty">Todavía no hay kahoots publicados.</div>';
- if(!V){
-  app.innerHTML=`<h2>Kahoots</h2>
+ const loc=mine();
+ const repoHtml=!LIB.loaded?'<p class="hint">Cargando…</p>':LIB.repo.length?`<div class="lib">${LIB.repo.map(r=>r.err?`<article class="kcard"><h4>${esc(r.file)}</h4><p class="res-bad">${esc(r.err)}</p></article>`:mk(r.data,'',`<div class="row"><button class="b1" data-play="${esc(r.id)}">Presentar</button>${V?`<button class="b2" data-copy="${esc(r.id)}">Copiar y editar</button>`:''}</div>`)).join('')}</div>`:'<div class="empty">Aún no hay kahoots publicados.</div>';
+ const locHtml=loc.length?`<div class="lib">${loc.map(l=>mk(l.data,'<span>Borrador</span>',`<div class="row"><button class="b1" data-play="l:${esc(l.id)}">Presentar</button><button class="b2" data-edit="${esc(l.id)}">Editar</button><button class="b3" data-dl="${esc(l.id)}">Descargar .json</button></div>`)).join('')}</div>`:'<div class="empty">Lo que crees o importes se guarda aquí, en este navegador.</div>';
+ if(!V){app.innerHTML=`<h2>Kahoots</h2>
 <p class="lead">Elige uno y pulsa <b>Presentar</b> en el proyector. El alumnado entra desde el móvil con el código o el QR.</p>
 <div class="err" role="alert">${esc(homeMsg)}</div>
 <div class="top"><button class="b2" id="join">Jugar con un código</button></div>
-${repoHtml}`;
- }else{
-  const loc=mine();
-  const locHtml=loc.length?`<div class="lib">${loc.map(l=>mk(l.data,'<span>Borrador</span>',`<div class="row"><button class="b1" data-pub="${esc(l.id)}">Publicar</button><button class="b2" data-edit="${esc(l.id)}">Editar</button><button class="b3" data-play="l:${esc(l.id)}">Presentar</button><button class="b3" data-dl="${esc(l.id)}">Descargar .json</button></div>`)).join('')}</div>`:'<div class="empty">Los borradores se guardan solo en este navegador hasta que los publicas.</div>';
-  app.innerHTML=`<h2>Panel VIP</h2>
-<p class="lead">Very Important Pato <b>${esc(V.login)}</b>: lo que publiques aparece para todo el mundo en un par de minutos. Los borradores solo los ves tú, en este navegador.</p>
-<div class="ok" role="status">${esc(homeOk)}</div>
+${repoHtml}`;homeMsg='';
+  document.getElementById('join').onclick=()=>{role='player';playerRender()};
+  app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.play);if(k)startHost(k)});
+  if(!LIB.loaded){await loadRepo();if(role===null&&!editing)home()}
+  return}
+ app.innerHTML=`<h2>Panel VIP</h2>
+<p class="lead">Very Important Pato: aquí creas, editas e importas kahoots. Lo que guardes queda como borrador en este navegador; para que lo vea todo el mundo, publícalo (abajo explica cómo).</p>
 <div class="err" role="alert">${esc(homeMsg)}</div>
 <div class="top"><button class="b1" id="new">Crear kahoot</button><label class="btn b2" tabindex="0">Importar .json o Excel<input type="file" id="imp" accept=".json,.xlsx,.xls,.ods,.csv" hidden></label><button class="b2" id="join">Jugar con un código</button><button class="b3" id="out">Salir del modo VIP</button></div>
 <h3>Publicados</h3>${repoHtml}
-<h3>Borradores en este navegador</h3>${locHtml}`;
-  document.getElementById('new').onclick=()=>editor({id:rid(),data:{titulo:'',descripcion:'',tema:'clasico',tiempo:20,barajar:true,preguntas:[blankQ()]}},true);
-  document.getElementById('out').onclick=()=>{if(confirm('¿Salir del modo VIP en este navegador? Para volver a entrar hará falta la llave.'))vipLogout()};
-  const imp=document.getElementById('imp');
-  imp.parentElement.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();imp.click()}};
-  imp.onchange=async()=>{const f=imp.files[0];if(!f)return;try{const d=await importFile(f);const a=mine();const it={id:rid(),data:d};a.unshift(it);saveMine(a);editor(it,false)}catch(e){homeMsg='No se pudo importar «'+f.name+'»: '+e.message;home()}};
-  app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.copy);if(!k)return;const d=JSON.parse(JSON.stringify(k));d.titulo+=' (copia)';editor({id:rid(),data:d},true)});
-  app.querySelectorAll('[data-editr]').forEach(b=>b.onclick=()=>{const r=LIB.repo.find(x=>x.id===b.dataset.editr);if(r&&r.data)editor({id:rid(),file:r.file,data:r.data},false)});
-  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.edit);if(it)editor(it,false)});
-  app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.dl);if(it)download(slug(it.data.titulo)+'.json',toJSON(it.data),'application/json')});
-  app.querySelectorAll('[data-pub]').forEach(b=>b.onclick=async()=>{const it=mine().find(x=>x.id===b.dataset.pub);if(!it)return;b.disabled=true;b.textContent='Publicando…';
-   try{await publish(it.data,null,it.id);homeOk='«'+it.data.titulo+'» publicado.'}catch(e){homeMsg=e.message}home()});
-  app.querySelectorAll('[data-rmfile]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar «'+b.dataset.rmfile+'» de la web?'))return;try{await unpublish(b.dataset.rmfile);homeOk='Borrado.'}catch(e){homeMsg=e.message}home()});
- }
- if(LIB.loaded){homeMsg='';homeOk=''} // si aún carga, se vuelve a pintar y los mensajes deben seguir
+<h3>Borradores en este navegador</h3>${locHtml}
+<details><summary>Cómo publicar un kahoot para tenerlo en cualquier ordenador</summary>
+<ol><li>Créalo o impórtalo aquí y pulsa <b>Descargar .json</b>.</li>
+<li>En GitHub, entra en la carpeta <code>kahoots</code> del repositorio y pulsa <b>Add file → Upload files</b>.</li>
+<li>Arrastra el archivo y pulsa <b>Commit changes</b>. En un par de minutos aparece en «Publicados».</li></ol>
+<p class="hint">Los borradores solo existen en este navegador: si borras los datos de navegación, se pierden.</p></details>`;
+ homeMsg='';
+ document.getElementById('new').onclick=()=>editor({id:rid(),data:{titulo:'',descripcion:'',tema:'clasico',tiempo:20,barajar:true,preguntas:[blankQ()]}},true);
  document.getElementById('join').onclick=()=>{role='player';playerRender()};
+ document.getElementById('out').onclick=()=>{store.set('pataquiz-vip',false);home()};
+ const imp=document.getElementById('imp');
+ imp.parentElement.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();imp.click()}};
+ imp.onchange=async()=>{const f=imp.files[0];if(!f)return;try{const d=await importFile(f);const a=mine();const it={id:rid(),data:d};a.unshift(it);saveMine(a);editor(it,false)}catch(e){homeMsg='No se pudo importar «'+f.name+'»: '+e.message;home()}};
  app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.play);if(k)startHost(k)});
- if(!LIB.loaded){await loadRepo();if(role===null&&!editing&&!document.getElementById('vf'))home()}
-}
-/** Publica un kahoot en kahoots/: crea el archivo o sustituye el que se está editando. */
-async function publish(k,file,draftId){
- const nuevo=!file;file=file||freeName(k.titulo);
- say('Publicando…');
- await putFile(file,toJSON(k),(nuevo?'Publica':'Actualiza')+' el kahoot «'+k.titulo+'» desde el panel VIP');
- const it=LIB.repo.find(r=>r.file===file);
- if(it){it.data=k;delete it.err}else LIB.repo.push({id:'r:'+file,file,data:k});
- sortLib();
- if(nuevo)await syncIndex();
- if(draftId)saveMine(mine().filter(x=>x.id!==draftId));
- say('');
-}
-async function unpublish(file){
- say('Borrando…');
- await delFile(file,'Borra el kahoot '+file+' desde el panel VIP');
- LIB.repo=LIB.repo.filter(r=>r.file!==file);
- await syncIndex();say('');
+ app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const k=findK(b.dataset.copy);if(!k)return;editor({id:rid(),data:JSON.parse(JSON.stringify(k))},true)});
+ app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.edit);if(it)editor(it,false)});
+ app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const it=mine().find(x=>x.id===b.dataset.dl);if(it)download(slug(it.data.titulo)+'.json',toJSON(it.data),'application/json')});
+ if(!LIB.loaded){await loadRepo();if(role===null&&!editing)home()}
 }
 function findK(id){if(id.startsWith('r:'))return LIB.repo.find(r=>r.id===id)?.data;const it=mine().find(x=>'l:'+x.id===id);return it?.data}
 
@@ -350,16 +271,16 @@ function findK(id){if(id.startsWith('r:'))return LIB.repo.find(r=>r.id===id)?.da
 let editing=null;
 const blankQ=()=>({pregunta:'',respuestas:['','','',''],correcta:[]});
 function editor(it,isNew){
+ if(!isVip()){home();return}
  stopAll();setTema(null);say('');
- if(!vip()){vipLogin();return}
- editing={id:it.id,isNew,file:it.file||null,data:JSON.parse(JSON.stringify(it.data))};
+ editing={id:it.id,isNew,data:JSON.parse(JSON.stringify(it.data))};
  editing.data.preguntas.forEach(q=>{while(q.respuestas.length<4)q.respuestas.push('');q.correcta=corOf(q).filter(Boolean)});
  edRender();
 }
 function edRender(msg){
  const d=editing.data;
  const opt=(v,sel,lbl)=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${lbl}</option>`;
- app.innerHTML=`<h2>${editing.isNew?'Nuevo kahoot':editing.file?'Editar kahoot publicado':'Editar borrador'}</h2>
+ app.innerHTML=`<h2>${editing.isNew?'Nuevo kahoot':'Editar kahoot'}</h2>
 <div class="err" role="alert" id="em">${esc(msg||'')}</div>
 <div class="ed-meta">
 <label class="fld wide">Título<input type="text" id="e-t" maxlength="95" value="${esc(d.titulo)}" placeholder="Por ejemplo: Informes de alta navideños"></label>
@@ -378,25 +299,17 @@ ${d.preguntas.map((q,i)=>`<section class="qed" data-i="${i}">
 <label class="fld" style="max-width:260px">Tiempo<select class="q-time">${opt('',q.tiempo||'','Por defecto ('+d.tiempo+' s)')}${TIEMPOS.map(t=>opt(t,q.tiempo||'',t+' segundos')).join('')}</select></label>
 </section>`).join('')}
 <button class="b2" id="addq">+ Añadir pregunta</button>
-<div class="dock row"><button class="b1" id="pub">${editing.file?'Publicar cambios':'Publicar'}</button>${editing.file?'':'<button class="b2" id="save">Guardar borrador</button><button class="b2" id="play">Guardar y presentar</button>'}<button class="b2" id="dl">Descargar .json</button><button class="b3" id="back">Volver sin guardar</button>${editing.isNew?'':`<button class="bdel" id="rm" style="margin-inline-start:auto">${editing.file?'Borrar de la web':'Borrar borrador'}</button>`}</div>`;
+<div class="dock row"><button class="b1" id="save">Guardar</button><button class="b2" id="play">Guardar y presentar</button><button class="b2" id="dl">Descargar .json</button><button class="b3" id="back">Volver sin guardar</button>${editing.isNew?'':'<button class="bdel" id="rm" style="margin-inline-start:auto">Borrar kahoot</button>'}</div>`;
  const q=s=>document.getElementById(s);
  app.querySelectorAll('.q-t').forEach(t=>t.oninput=()=>{const c=t.nextElementSibling;c.textContent=t.value.length+'/120';c.classList.toggle('over',t.value.length>120)});
  q('addq').onclick=()=>{collect();editing.data.preguntas.push(blankQ());edRender();const all=app.querySelectorAll('.q-t');all[all.length-1].focus()};
  app.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{collect();const i=+b.closest('.qed').dataset.i,j=i+ +b.dataset.mv;const p=editing.data.preguntas;[p[i],p[j]]=[p[j],p[i]];edRender()});
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{collect();const i=+b.closest('.qed').dataset.i;if(editing.data.preguntas.length===1){edRender('Un kahoot necesita al menos una pregunta.');return}editing.data.preguntas.splice(i,1);edRender()});
- if(q('save'))q('save').onclick=()=>{const k=commit();if(k){homeMsg='';home()}};
- if(q('play'))q('play').onclick=()=>{const k=commit();if(k)startHost(k)};
- q('pub').onclick=async()=>{const k=validate();if(!k)return;
-  const ed=editing;app.querySelectorAll('.dock button').forEach(b=>b.disabled=true);q('pub').textContent='Publicando…';
-  try{await publish(k,ed.file,ed.isNew||ed.file?null:ed.id);editing=null;homeOk='«'+k.titulo+'» publicado. En un par de minutos lo ve todo el mundo.';home()}
-  catch(e){say('');edRender('No se pudo publicar: '+e.message+' Tus cambios siguen aquí; también puedes descargar el .json.')}};
+ q('save').onclick=()=>{const k=commit();if(k){homeMsg='';home()}};
+ q('play').onclick=()=>{const k=commit();if(k)startHost(k)};
  q('dl').onclick=()=>{const k=validate();if(k)download(slug(k.titulo)+'.json',toJSON(k),'application/json')};
  q('back').onclick=()=>{editing=null;home()};
- const rm=q('rm');if(rm)rm.onclick=async()=>{
-  if(editing.file){if(!confirm('¿Borrar «'+(editing.data.titulo||'este kahoot')+'» de la web? Desaparece para todo el mundo.'))return;
-   const f=editing.file;rm.disabled=true;rm.textContent='Borrando…';
-   try{await unpublish(f);editing=null;homeOk='Kahoot borrado de la web.';home()}catch(e){say('');collect();edRender('No se pudo borrar: '+e.message)}return}
-  if(!confirm('¿Borrar el borrador «'+(editing.data.titulo||'este kahoot')+'» de este navegador?'))return;saveMine(mine().filter(x=>x.id!==editing.id));editing=null;home()};
+ const rm=q('rm');if(rm)rm.onclick=()=>{if(!confirm('¿Borrar «'+(editing.data.titulo||'este kahoot')+'» de este navegador?'))return;saveMine(mine().filter(x=>x.id!==editing.id));editing=null;home()};
 }
 function collect(){
  const d=editing.data,v=id=>document.getElementById(id);
@@ -578,9 +491,7 @@ ${P.mine!=null?'<p class="lead" style="margin-top:18px">Respuesta enviada. Mira 
 }
 
 /* ================= ARRANQUE ================= */
-document.getElementById('vip').onclick=()=>{
- if(role==='host'&&H.ph!=='lobby'&&H.ph!=='end'&&!confirm('¿Salir de la partida?'))return;
- if(vip()){editing=null;home()}else vipLogin()};
+document.getElementById('vip').onclick=()=>{store.set('pataquiz-vip',true);home()};
 document.getElementById('logo').onclick=e=>{if(role==='host'&&H.ph!=='lobby'&&H.ph!=='end'&&!confirm('¿Salir de la partida?')){e.preventDefault();return}};
 if(/^#[A-Za-z]{4}$/.test(location.hash)){role='player';P.code=location.hash.slice(1).toUpperCase();P.code='';playerRender()}else home();
 }

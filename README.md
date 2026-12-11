@@ -9,21 +9,17 @@ Kahoots propios para clase: se presenta en el proyector y el alumnado juega desd
 
 No hace falta cuenta. La conexión entre móviles usa PeerJS y la web funciona con GitHub Pages.
 
-## Panel VIP (Very Important Pato)
+## Perfil VIP (Very Important Pato)
 
-La web pública solo deja **presentar** kahoots y **jugar con un código**. Para crear, editar, importar,
-publicar o borrar kahoots hay que entrar en el panel VIP con el botón del pato médico (arriba a la derecha).
+La web pública solo deja **presentar** kahoots y **jugar con un código**. Para crear, editar o importar kahoots,
+pulsa el botón **VIP** del pato médico (arriba a la derecha): es el perfil de administrador.
+De momento no tiene contraseña. El modo VIP se recuerda en ese navegador hasta que pulsas **Salir del modo VIP**.
 
-- **Llave VIP:** como la web es estática, una contraseña escrita en ella se podría leer en el código.
-  Por eso la llave es un token de GitHub con permiso para escribir en este repositorio. Se crea una vez en
-  [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new):
-  *Only select repositories* → `Pataquiz`, y en *Repository permissions* → *Contents* → **Read and write**.
-- La llave se queda guardada en ese navegador. En un ordenador compartido, pulsa **Salir del modo VIP** al acabar.
-- **Publicar** sube el `.json` a `kahoots/` y actualiza `kahoots/index.json` directamente desde la web.
-  En un par de minutos lo ve todo el mundo.
-- **Borradores:** lo que guardes como borrador o importes (`.json` o Excel: plantilla de Kahoot o columnas
-  *Pregunta*, *Respuesta 1*…*Respuesta 4*, *Tiempo*, *Correcta*) se queda solo en ese navegador hasta que lo publicas.
-- También se puede seguir subiendo un `.json` a mano a la carpeta `kahoots/` (Add file → Upload files).
+## Crear y subir kahoots (desde el perfil VIP)
+
+- **Crear kahoot** abre un editor. Lo que guardes queda como borrador en ese navegador.
+- **Importar** acepta un `.json` de Pataquiz o un Excel (la plantilla de Kahoot o una hoja con columnas *Pregunta*, *Respuesta 1*…*Respuesta 4*, *Tiempo*, *Correcta*).
+- Para tenerlo publicado en cualquier ordenador: **Descargar .json** y súbelo a la carpeta `kahoots/` (Add file → Upload files). Aparece solo en «Publicados».
 
 ## Formato del .json
 
