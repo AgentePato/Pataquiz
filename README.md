@@ -45,12 +45,11 @@ De momento no tiene contraseña. El modo VIP se recuerda en ese navegador hasta 
 - `tema`: `"clasico"` o `"navidad"` (con nieve y villancicos indios).
 
 ## Música del tema Navidad
-Al **presentar** un kahoot con tema Navidad aparece abajo a la izquierda un reproductor pequeño con los villancicos
-indios de [Vindaloo Singh](https://www.youtube.com/@VindalooSingh) (vídeos de YouTube incrustados): empieza por
-*Sleigh Ride* («ringa linga linga ding dong») y sigue con Jingle Bell Rock, Feliz Navidad, Last Christmas, All I Want
-For Christmas Is You, Jingle Bells, Santa Claus Is Coming To Town, Rockin' Around The Christmas Tree, Let It Snow y
-We Wish You A Merry Christmas, en bucle y al 40 % de volumen. Solo suena en la pantalla que presenta, no en los móviles.
-Se puede pasar de canción, pausar o quitar la música (se recuerda en ese navegador). La lista está en `VILLANCICOS`,
-al principio del script de `index.html`.
-- `tiempo` por pregunta es opcional; si no está, usa el general.
-- Con `barajar` las respuestas salen en orden aleatorio en cada partida.
+Al **presentar** un kahoot con tema Navidad aparece abajo a la izquierda un **botón redondo ▶️** (como el del
+calendario de adviento). Al pulsarlo suenan, **seguidos y en bucle**, los villancicos indios de
+[Vindaloo Singh](https://www.youtube.com/@VindalooSingh): empieza por *Sleigh Ride* («ringa linga linga ding dong»)
+y sigue con Jingle Bell Rock, Feliz Navidad, Last Christmas, All I Want For Christmas Is You, Jingle Bells, Santa Claus
+Is Coming To Town, Rockin' Around The Christmas Tree, Let It Snow y We Wish You A Merry Christmas, al 40 % de volumen.
+Mientras suena, el botón se pone verde (⏸ para pausar), sale ⏭ para saltar de canción y el título de la que suena.
+El reproductor de YouTube va escondido. Solo suena en la pantalla que presenta, no en los móviles.
+La lista está en `VILLANCICOS`, al principio del script de `index.html`.

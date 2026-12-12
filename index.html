@@ -128,20 +128,17 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 #snow span{position:absolute;top:-30px;color:light-dark(#9fb8d6,#dbe6f5);opacity:.7;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(240deg)}}
 
-/* música (tema navidad, solo en el presentador) */
-.musica{position:fixed;left:12px;bottom:12px;z-index:5;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:8px;display:grid;gap:6px;width:260px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+/* música (tema navidad, solo en el presentador): botón redondo como en el Patadviento */
+.musica{position:fixed;left:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px}
 .musica[hidden]{display:none}
-.musica .yt{width:240px;height:135px;border-radius:8px;overflow:hidden;background:#000;justify-self:center}
-.musica .yt iframe{width:100%;height:100%;display:block}
-.musica .mt{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.musica .mc{display:flex;gap:6px}
-.musica .mc button{min-height:36px;padding:4px 10px;font-size:16px;background:var(--soft);color:var(--ink);border-radius:10px}
-.musica .mc button.off{margin-inline-start:auto;font-size:13px}
-.musica .desbloquear{display:none;min-height:44px;background:#b3122e;color:#fff;border-radius:10px;font-size:15px;animation:latido 1.2s ease-in-out infinite}
-.musica.bloqueada .desbloquear{display:flex}
-@keyframes latido{50%{transform:scale(1.04)}}
-.musica.apagada{width:auto}
-.musica.apagada .yt,.musica.apagada .mt,.musica.apagada .desbloquear,.musica.apagada [data-m=prev],.musica.apagada [data-m=play],.musica.apagada [data-m=next]{display:none}
+.yt-oculto{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.mus-play{width:60px;height:60px;min-height:0;padding:0;border:3px solid var(--ink);border-radius:50%;background:#e8a317;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.mus-play.sonando{background:#1f6f43;color:#fff;font-size:28px;animation:latido .8s ease infinite}
+.mus-next{width:44px;height:44px;min-height:0;padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--card);color:var(--ink);font-size:18px}
+.mus-next[hidden]{display:none}
+.mus-t{background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mus-t:empty{display:none}
+@keyframes latido{50%{transform:scale(1.08)}}
 @media (max-width:760px){.split,.join{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:72px}}
 @media (prefers-reduced-motion:reduce){#snow{display:none!important}.bar i{transition:none}}
 </style>
@@ -158,8 +155,8 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 <rect x="24" y="47" width="9" height="9" rx="1.5" fill="#fff"/><path d="M28.5 49v5M26 51.5h5" stroke="#d12f3a" stroke-width="2"/></svg>VIP</button></div></header>
 <main id="app"></main>
 <div id="snow" aria-hidden="true"></div>
-<div id="musica" class="musica" hidden aria-label="Villancicos"><div class="yt"><div id="yt"></div></div><button class="desbloquear" data-m="play">▶ Pulsa para poner los villancicos</button><div class="mt" id="mus-t">🎵 Villancicos indios</div>
-<div class="mc"><button data-m="prev" aria-label="Anterior">⏮</button><button data-m="play" aria-label="Pausa o seguir">⏯</button><button data-m="next" aria-label="Siguiente">⏭</button><button class="off" data-m="off">Quitar música</button></div></div>
+<div id="musica" class="musica" hidden><div class="yt-oculto" aria-hidden="true"><div id="yt"></div></div>
+<button class="mus-play" id="mus-play" type="button" aria-label="Poner los villancicos">▶️</button><button class="mus-next" id="mus-next" type="button" aria-label="Siguiente villancico" hidden>⏭</button><span class="mus-t" id="mus-t"></span></div>
 <script>
 {
 const app=document.getElementById('app'),pill=document.getElementById('pill');
@@ -189,27 +186,40 @@ const VILLANCICOS=[
  ['zju_QQ3zQlI',"Rockin' Around The Christmas Tree (Indian Version)"],
  ['Lw_IBctrcJg','Let It Snow (Indian)'],
  ['gP37YJ7B12M','We Wish You A Merry Christmas (Indian)']];
-const MUS={player:null,on:store.get('pq-musica')!==false,activa:false,cargando:null};
-const musBox=document.getElementById('musica'),musT=document.getElementById('mus-t');
+const MUS={player:null,listo:false,empezada:false,sonando:false,activa:false,cargando:null};
+const musBox=document.getElementById('musica'),musPlay=document.getElementById('mus-play'),musNext=document.getElementById('mus-next'),musT=document.getElementById('mus-t');
 function loadYT(){
  if(window.YT&&window.YT.Player)return Promise.resolve();
- return MUS.cargando||(MUS.cargando=new Promise(ok=>{window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{MUS.cargando=null;musT.textContent='No se pudo cargar la música'};document.head.appendChild(s)}));
+ return MUS.cargando||(MUS.cargando=new Promise(ok=>{const antes=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(typeof antes==='function')antes();ok()};const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{MUS.cargando=null};document.head.appendChild(s)}));
 }
-function musPintar(){musBox.hidden=!MUS.activa;musBox.classList.toggle('apagada',!MUS.on);musBox.querySelector('[data-m=off]').textContent=MUS.on?'Quitar música':'🎵 Poner villancicos'}
+function musPintar(){
+ musBox.hidden=!MUS.activa;
+ musPlay.classList.toggle('sonando',MUS.sonando);musPlay.textContent=MUS.sonando?'⏸':'▶️';
+ musPlay.setAttribute('aria-label',MUS.sonando?'Pausar los villancicos':'Poner los villancicos');
+ musNext.hidden=!MUS.empezada;
+ let t='';if(MUS.empezada){try{const id=MUS.player.getVideoData().video_id;const v=VILLANCICOS.find(x=>x[0]===id);t='🎵 '+(v?v[1]:'Villancicos indios')}catch(e){}}
+ musT.textContent=t;
+}
+// El reproductor se prepara (escondido y sin sonar) al empezar a presentar; suena al pulsar el botón.
 async function musicaStart(){
- MUS.activa=true;musPintar();if(!MUS.on)return;
- await loadYT();if(!MUS.activa||!MUS.on)return;
- if(MUS.player){try{MUS.player.playVideo()}catch(e){}return}
- MUS.player=new YT.Player('yt',{width:240,height:135,playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1},
-  events:{onReady:e=>{e.target.setVolume(40);e.target.loadPlaylist(VILLANCICOS.map(v=>v[0]));e.target.setLoop(true);
-    // Muchos navegadores (Safari, iPad…) no dejan que suene solo: si a los 2 s no suena, se pide un clic.
-    setTimeout(()=>{try{if(MUS.activa&&MUS.on&&![1,3].includes(MUS.player.getPlayerState()))musBox.classList.add('bloqueada')}catch(x){}},2000)},
-   onStateChange:ev=>{if(ev&&ev.data===1)musBox.classList.remove('bloqueada');try{const id=MUS.player.getVideoData().video_id;const v=VILLANCICOS.find(x=>x[0]===id);musT.textContent='🎵 '+(v?v[1]:'Villancicos indios')}catch(e){}}}});
+ MUS.activa=true;musPintar();
+ await loadYT();if(MUS.player)return;
+ MUS.player=new YT.Player('yt',{width:200,height:120,playerVars:{controls:0,disablekb:1,playsinline:1,rel:0},
+  events:{onReady:e=>{MUS.listo=true;e.target.setVolume(40)},
+   onStateChange:e=>{MUS.sonando=e.data===1||e.data===3;musPintar()},
+   onError:()=>{try{MUS.player.nextVideo()}catch(x){}}}});
 }
-function musicaStop(){MUS.activa=false;musPintar();try{MUS.player&&MUS.player.pauseVideo()}catch(e){}}
-musBox.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m,pl=MUS.player;
- if(m==='off'){MUS.on=!MUS.on;store.set('pq-musica',MUS.on);if(MUS.on)musicaStart();else{try{pl&&pl.pauseVideo()}catch(e){}musPintar()}return}
- if(!pl)return;try{if(m==='prev')pl.previousVideo();if(m==='next')pl.nextVideo();if(m==='play')pl.getPlayerState()===1?pl.pauseVideo():pl.playVideo()}catch(e){}});
+function musicaStop(){MUS.activa=false;MUS.sonando=false;try{MUS.player&&MUS.listo&&MUS.player.pauseVideo()}catch(e){}musPintar()}
+musPlay.onclick=()=>{
+ if(!MUS.listo){musT.textContent='Cargando la música… ⏳';return}
+ const pl=MUS.player;
+ try{
+  if(!MUS.empezada){MUS.empezada=true;pl.loadPlaylist(VILLANCICOS.map(v=>v[0]),0);pl.setLoop(true)} // seguidos y en bucle
+  else if(MUS.sonando)pl.pauseVideo();
+  else pl.playVideo();
+ }catch(e){}
+};
+musNext.onclick=()=>{try{MUS.player.nextVideo()}catch(e){}};
 
 /* ================= DATOS ================= */
 function norm(d){
