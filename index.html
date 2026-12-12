@@ -137,8 +137,11 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 .musica .mc{display:flex;gap:6px}
 .musica .mc button{min-height:36px;padding:4px 10px;font-size:16px;background:var(--soft);color:var(--ink);border-radius:10px}
 .musica .mc button.off{margin-inline-start:auto;font-size:13px}
+.musica .desbloquear{display:none;min-height:44px;background:#b3122e;color:#fff;border-radius:10px;font-size:15px;animation:latido 1.2s ease-in-out infinite}
+.musica.bloqueada .desbloquear{display:flex}
+@keyframes latido{50%{transform:scale(1.04)}}
 .musica.apagada{width:auto}
-.musica.apagada .yt,.musica.apagada .mt,.musica.apagada [data-m=prev],.musica.apagada [data-m=play],.musica.apagada [data-m=next]{display:none}
+.musica.apagada .yt,.musica.apagada .mt,.musica.apagada .desbloquear,.musica.apagada [data-m=prev],.musica.apagada [data-m=play],.musica.apagada [data-m=next]{display:none}
 @media (max-width:760px){.split,.join{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:72px}}
 @media (prefers-reduced-motion:reduce){#snow{display:none!important}.bar i{transition:none}}
 </style>
@@ -155,7 +158,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 <rect x="24" y="47" width="9" height="9" rx="1.5" fill="#fff"/><path d="M28.5 49v5M26 51.5h5" stroke="#d12f3a" stroke-width="2"/></svg>VIP</button></div></header>
 <main id="app"></main>
 <div id="snow" aria-hidden="true"></div>
-<div id="musica" class="musica" hidden aria-label="Villancicos"><div class="yt"><div id="yt"></div></div><div class="mt" id="mus-t">🎵 Villancicos indios</div>
+<div id="musica" class="musica" hidden aria-label="Villancicos"><div class="yt"><div id="yt"></div></div><button class="desbloquear" data-m="play">▶ Pulsa para poner los villancicos</button><div class="mt" id="mus-t">🎵 Villancicos indios</div>
 <div class="mc"><button data-m="prev" aria-label="Anterior">⏮</button><button data-m="play" aria-label="Pausa o seguir">⏯</button><button data-m="next" aria-label="Siguiente">⏭</button><button class="off" data-m="off">Quitar música</button></div></div>
 <script>
 {
@@ -198,8 +201,10 @@ async function musicaStart(){
  await loadYT();if(!MUS.activa||!MUS.on)return;
  if(MUS.player){try{MUS.player.playVideo()}catch(e){}return}
  MUS.player=new YT.Player('yt',{width:240,height:135,playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1},
-  events:{onReady:e=>{e.target.setVolume(40);e.target.loadPlaylist(VILLANCICOS.map(v=>v[0]));e.target.setLoop(true)},
-   onStateChange:()=>{try{const id=MUS.player.getVideoData().video_id;const v=VILLANCICOS.find(x=>x[0]===id);musT.textContent='🎵 '+(v?v[1]:'Villancicos indios')}catch(e){}}}});
+  events:{onReady:e=>{e.target.setVolume(40);e.target.loadPlaylist(VILLANCICOS.map(v=>v[0]));e.target.setLoop(true);
+    // Muchos navegadores (Safari, iPad…) no dejan que suene solo: si a los 2 s no suena, se pide un clic.
+    setTimeout(()=>{try{if(MUS.activa&&MUS.on&&![1,3].includes(MUS.player.getPlayerState()))musBox.classList.add('bloqueada')}catch(x){}},2000)},
+   onStateChange:ev=>{if(ev&&ev.data===1)musBox.classList.remove('bloqueada');try{const id=MUS.player.getVideoData().video_id;const v=VILLANCICOS.find(x=>x[0]===id);musT.textContent='🎵 '+(v?v[1]:'Villancicos indios')}catch(e){}}}});
 }
 function musicaStop(){MUS.activa=false;musPintar();try{MUS.player&&MUS.player.pauseVideo()}catch(e){}}
 musBox.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m,pl=MUS.player;
