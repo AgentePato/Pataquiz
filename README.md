@@ -42,5 +42,6 @@ De momento no tiene contraseña. El modo VIP se recuerda en ese navegador hasta 
 ```
 
 - `correcta` empieza a contar en 1. Para varias correctas: `[1, 3]`.
+- `votos` (opcional, en cada pregunta): `{"Fran": 3, "Paco": 2}`. Al revelar la respuesta, la pantalla que presenta enseña una gráfica con los votos de cada persona.
 - `tema`: `"clasico"` o `"navidad"` (con nieve).
 

@@ -92,6 +92,14 @@ textarea{resize:vertical;min-height:70px}
 .opt.dim{opacity:.28}
 .opt.win{outline:5px solid var(--ink);outline-offset:3px}
 .opt .ck{font-size:1.2em}
+.votos{margin-top:18px;background:var(--card);border:2px solid var(--soft);border-radius:16px;padding:14px 18px}
+.votos h3{margin:0 0 10px}
+.votos ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.votos li{display:grid;grid-template-columns:minmax(90px,8ch) 1fr 7ch;align-items:center;gap:12px;font-weight:700;font-size:clamp(16px,1.8vw,22px)}
+.votos .vb{height:clamp(16px,2vw,24px);background:var(--soft);border-radius:99px;overflow:hidden}
+.votos .vb i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.votos li.top .vb i{background:var(--acc2,var(--acc))}
+.votos .vn{font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
 .opt.mine{outline:5px solid var(--ink);outline-offset:3px}
 .opts.play .opt[disabled]:not(.mine){opacity:.3}
 .status{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
@@ -176,8 +184,16 @@ function norm(d){
   if(!cor.length)throw Error(`La pregunta ${i+1} no tiene marcada la respuesta correcta.`);
   const o={pregunta:txt,respuestas:keep,correcta:cor.length===1?cor[0]:cor};
   const t=+q.tiempo;if(t>0)o.tiempo=Math.min(240,Math.round(t));
+  // votos (opcional): {"Nombre": n}. Se enseñan al revelar, ordenados de más a menos.
+  const v=q.votos&&typeof q.votos==='object'?Object.entries(q.votos).map(([n,x])=>[String(n).trim(),Math.max(0,Math.round(+x)||0)]).filter(([n,x])=>n&&x>0):[];
+  if(v.length)o.votos=Object.fromEntries(v.sort((a,b)=>b[1]-a[1]));
   return o});
  return{titulo:String(d.titulo??d.title??'Sin título').trim()||'Sin título',descripcion:String(d.descripcion??d.description??'').trim(),tema:d.tema==='navidad'?'navidad':'clasico',tiempo:Math.min(240,Math.max(5,+d.tiempo||20)),barajar:d.barajar!==false,preguntas};
+}
+function votosHTML(q){
+ const v=q.votos?Object.entries(q.votos):[];if(!v.length)return'';
+ const max=v[0][1],tot=v.reduce((a,x)=>a+x[1],0);
+ return `<section class="votos" aria-label="Votos"><h3>🗳️ Lo que votasteis (${tot} ${tot===1?'voto':'votos'})</h3><ol>${v.map(([n,x])=>`<li class="${x===max?'top':''}"><span>${esc(n)}</span><span class="vb"><i style="width:${x/max*100}%"></i></span><span class="vn">${x} ${x===1?'voto':'votos'}</span></li>`).join('')}</ol></section>`;
 }
 const corOf=q=>Array.isArray(q.correcta)?q.correcta:[q.correcta];
 const LIB={repo:[],loaded:false};
@@ -392,7 +408,7 @@ function hostRender(){
  }else{
   const ok=Object.values(H.ans).filter(a=>H.cor.includes(a.a)).length;
   app.innerHTML=`<div class="meta"><span>Pregunta ${H.qi+1} de ${N}</span><span>${ok} de ${H.pl.length} aciertos</span></div>
-<div class="split"><div><p class="qtext sm">${esc(q.pregunta)}</p><div class="opts">${opts}</div></div>
+<div class="split"><div><p class="qtext sm">${esc(q.pregunta)}</p><div class="opts">${opts}</div>${votosHTML(q)}</div>
 <div><h3 style="margin-top:0">Clasificación</h3><ol class="rank">${ranked().slice(0,5).map(p=>`<li><span>${esc(p.name)}</span><span>${p.sc}</span></li>`).join('')||'<li><span>Sin jugadores</span><span></span></li>'}</ol></div></div>
 <div class="status"><button class="b1" id="nx">${H.qi+1<N?'Siguiente pregunta':'Ver el podio'}</button><button class="b3" id="exit">Terminar</button></div>`;
   document.getElementById('nx').onclick=()=>H.qi+1<N?ask(H.qi+1):finish();
