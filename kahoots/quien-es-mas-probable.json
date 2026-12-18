@@ -1,0 +1,118 @@
+{
+  "titulo": "¿Quién es más probable que…? Familia Zurdo Cuac",
+  "descripcion": "Lo que votó la familia en el Patadviento (días 21 y 23). ¿Adivinas quién salió más votado?",
+  "tema": "navidad",
+  "tiempo": 20,
+  "barajar": true,
+  "preguntas": [
+    {
+      "pregunta": "¿Quién es más probable que se duerma en el sofá en plena cena de Nochebuena?",
+      "respuestas": [
+        "Fran",
+        "Paco",
+        "Raquel",
+        "Miriam"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que pierda las llaves o el móvil este mes?",
+      "respuestas": [
+        "Fran",
+        "Raquel",
+        "Susana",
+        "Miriam"
+      ],
+      "correcta": [
+        1,
+        2
+      ]
+    },
+    {
+      "pregunta": "¿Quién es más probable que sobreviva más días en una isla desierta?",
+      "respuestas": [
+        "Paco",
+        "Laura",
+        "Lucas",
+        "Susana"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que salga algún día en la tele?",
+      "respuestas": [
+        "Fran",
+        "Raquel",
+        "Susana",
+        "Miriam"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que llegue tarde a la comida de Navidad?",
+      "respuestas": [
+        "Fran",
+        "Laura",
+        "Miriam",
+        "Raquel"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que se coma el último trozo de turrón sin preguntar?",
+      "respuestas": [
+        "Miriam",
+        "Fran",
+        "Susana",
+        "Paco"
+      ],
+      "correcta": [
+        1,
+        2
+      ]
+    },
+    {
+      "pregunta": "¿Quién es más probable que le eche la culpa a Talo de algo que no ha hecho?",
+      "respuestas": [
+        "Miriam",
+        "Lucas",
+        "Paco",
+        "Susana"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que acabe cantando en un karaoke a las 3 de la mañana?",
+      "respuestas": [
+        "Raquel",
+        "Laura",
+        "Lucas",
+        "Fran"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que llore viendo un anuncio de Navidad?",
+      "respuestas": [
+        "Susana",
+        "Raquel",
+        "Laura",
+        "Paco"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es más probable que se apunte a un plan sin preguntar ni a dónde va?",
+      "respuestas": [
+        "Fran",
+        "Laura",
+        "Raquel",
+        "Paco"
+      ],
+      "correcta": [
+        1,
+        2
+      ]
+    }
+  ]
+}
