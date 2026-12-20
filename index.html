@@ -142,7 +142,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 @media (max-width:760px){.split,.join{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:72px}}
 @media (prefers-reduced-motion:reduce){#snow{display:none!important}.bar i{transition:none}}
 </style>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -358,44 +358,45 @@ function commit(){
 }
 
 /* ================= RED ================= */
-let role=null,peer=null;
-const H={k:null,code:'',conns:new Map(),pl:[],ph:'lobby',qi:0,ep:0,t0:0,secs:20,ans:{},ord:[],cor:[],cnt:[],timer:null};
-const P={conn:null,code:'',id:(()=>{try{let v=sessionStorage.getItem('pq-id');if(!v){v=rid();sessionStorage.setItem('pq-id',v)}return v}catch(e){return rid()}})(),name:store.get('pq-name')||'',joined:false,hs:null,key:'',t0:0,mine:null};
+// Conexión: todo pasa por Supabase Realtime (WebSocket), que funciona en cualquier wifi o con datos.
+// Antes era WebRTC directo móvil↔ordenador, que en algunas redes no llega a conectar nunca.
+const RT={url:'https://coqatprgbaqckvrgoopx.supabase.co',key:'sb_publishable_Zhz_Q-9txglFxFMORwRaEw_TFIJL7Fa'};
+let role=null,ch=null,sbc=null;
+function rtClient(){if(!sbc)sbc=window.supabase.createClient(RT.url,RT.key,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:30}}});return sbc}
+function dejar(c){if(c){try{rtClient().removeChannel(c)}catch(e){}}}
+const H={k:null,code:'',online:new Set(),ready:false,pl:[],ph:'lobby',qi:0,ep:0,t0:0,secs:20,ans:{},ord:[],cor:[],cnt:[],timer:null};
+const P={conn:null,code:'',id:(()=>{try{let v=sessionStorage.getItem('pq-id');if(!v){v=rid();sessionStorage.setItem('pq-id',v)}return v}catch(e){return rid()}})(),name:store.get('pq-name')||'',joined:false,hs:null,key:'',t0:0,mine:null,ans:null,tick:null};
 const newCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join('');
 const base=()=>location.href.split('#')[0];
-const live=p=>p.peer&&H.conns.has(p.peer);
-function stopAll(){document.body.classList.remove('jugando');clearInterval(H.timer);if(peer){try{peer.destroy()}catch(e){}peer=null}H.conns.clear();P.conn=null;P.code='';P.joined=false;P.hs=null;role=null;
+const live=p=>H.online.has(p.id);
+function stopAll(){document.body.classList.remove('jugando');clearInterval(H.timer);dejar(ch);ch=null;H.online=new Set();H.ready=false;clearInterval(P.tick);dejar(P.conn);P.conn=null;P.ans=null;P.code='';P.joined=false;P.hs=null;role=null;
  if(location.hash){history.replaceState(null,'',base())}}
 
 function startHost(k){
  stopAll();editing=null;role='host';document.body.classList.add('jugando');
  Object.assign(H,{k,pl:[],ph:'lobby',qi:0,ans:{},code:newCode()});
  setTema(k.tema);say('Abriendo sala…');hostRender();
- if(!window.Peer){say('No se pudo cargar la conexión');return}
- const open=()=>{peer=new Peer('pataquiz-'+H.code);
-  peer.on('open',()=>{pub();hostRender()});
-  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}H.code=newCode();open()}else say('Error de conexión: '+e.type)});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('connection',c=>{H.conns.set(c.peer,c);
-   c.on('open',()=>send(c));
-   c.on('data',d=>onPlayer(c,d));
-   c.on('close',()=>{H.conns.delete(c.peer);pub();refresh()})})};
- open();
+ if(!window.supabase){say('No se pudo cargar la conexión');return}
+ const c=rtClient().channel('pataquiz-'+H.code,{config:{broadcast:{self:false},presence:{key:'host'}}});ch=c;
+ c.on('broadcast',{event:'p'},m=>{if(ch===c)onPlayer(m.payload)})
+  .on('presence',{event:'sync'},()=>{if(ch!==c)return;H.online=new Set(Object.keys(c.presenceState()).filter(x=>x!=='host'));pub();refresh()})
+  .subscribe(st=>{if(ch!==c)return;
+   if(st==='SUBSCRIBED'){const first=!H.ready;H.ready=true;c.track({host:1});pub();if(first||H.ph==='lobby')hostRender()}
+   else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')say('Sala '+H.code+' · reconectando…')});
 }
 function curQ(){const q=H.k.preguntas[H.qi];return{t:q.pregunta,opts:H.ord.map(i=>q.respuestas[i]),secs:H.secs}}
 function stateMsg(){const m={type:'state',ph:H.ph,qi:H.qi,ep:H.ep,total:H.k.preguntas.length,title:H.k.titulo,tema:H.k.tema,pl:H.pl.map(p=>({id:p.id,name:p.name,sc:p.sc,lr:p.lr}))};
  if(H.ph==='q'||H.ph==='reveal')m.q=curQ();
  if(H.ph==='reveal'){m.cor=H.cor;m.cnt=H.cnt}
  return m}
-function send(c){try{c.open&&c.send(stateMsg())}catch(e){}}
-function pub(){for(const c of H.conns.values())send(c);if(role==='host')say('Sala '+H.code+' · '+H.pl.filter(live).length+' conectados')}
-function onPlayer(c,d){if(!d||typeof d!=='object')return;
- if(d.type==='join'){const id=String(d.id||'').slice(0,12),name=cleanName(d.name);if(!id||!name)return;
+function pub(){if(ch&&H.ready){try{ch.send({type:'broadcast',event:'s',payload:stateMsg()})}catch(e){}}if(role==='host')say('Sala '+H.code+' · '+H.pl.filter(live).length+' conectados')}
+function onPlayer(d){if(!d||typeof d!=='object')return;const pid=String(d.id||'').slice(0,12);if(!pid)return;
+ if(d.type==='join'){const id=pid,name=cleanName(d.name);if(!name)return;
   let p=H.pl.find(x=>x.id===id);
-  if(p){p.name=name;p.peer=c.peer}else H.pl.push({id,name,peer:c.peer,sc:0,lr:-1});
+  if(p)p.name=name;else H.pl.push({id,name,sc:0,lr:-1});
   pub();refresh()}
  if(d.type==='ans'&&H.ph==='q'&&d.qi===H.qi&&d.ep===H.ep&&Number.isInteger(d.a)&&d.a>=0&&d.a<H.ord.length){
-  const p=H.pl.find(x=>x.peer===c.peer);
+  const p=H.pl.find(x=>x.id===pid);
   if(p&&!H.ans[p.id]){H.ans[p.id]={a:d.a,ms:Math.max(0,Math.min(H.secs*1000,+d.ms||0))};refresh()}}}
 function refresh(){if(role!=='host')return;if(H.ph==='q'){const n=document.getElementById('nans');if(n)n.textContent=answered();}else if(H.ph==='lobby')hostRender()}
 const answered=()=>`${Object.keys(H.ans).length} de ${H.pl.length} han respondido`;
@@ -455,8 +456,8 @@ function hostLobby(){
 <p class="meta"><span>${H.pl.length} ${H.pl.length===1?'jugador':'jugadores'}</span>${H.pl.length?'<span>Toca un nombre para echarlo</span>':''}</p>
 <div class="chips">${H.pl.length?H.pl.map(p=>`<button class="chip${live(p)?' on':''}" data-id="${esc(p.id)}" aria-label="Echar a ${esc(p.name)}"><span class="n">${esc(p.name)}</span><span class="s">✕</span></button>`).join(''):'<p class="hint" style="grid-column:1/-1">Todavía no ha entrado nadie.</p>'}</div>
 ${filaVideos()}<div class="row"><button class="b1" id="go" ${H.pl.length?'':'disabled'}>Empezar</button><button class="b3" id="cancel">Volver a mis kahoots</button></div>`;
- if(peer&&peer.open&&window.QRCode){try{new QRCode(document.getElementById('qr'),{text:url+'#'+H.code,width:190,height:190,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
- app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const p=H.pl.find(x=>x.id===b.dataset.id);H.pl=H.pl.filter(x=>x!==p);if(p&&p.peer){const c=H.conns.get(p.peer);try{c&&c.send({type:'kick'})}catch(e){}}pub();hostRender()});
+ if(H.ready&&window.QRCode){try{new QRCode(document.getElementById('qr'),{text:url+'#'+H.code,width:190,height:190,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const p=H.pl.find(x=>x.id===b.dataset.id);H.pl=H.pl.filter(x=>x!==p);if(p&&ch){try{ch.send({type:'broadcast',event:'kick',payload:{id:p.id}})}catch(e){}}pub();hostRender()});
  document.getElementById('go').onclick=()=>{if(!H.pl.length)return;H.pl.forEach(p=>{p.sc=0;p.lr=-1});H.ep=Date.now()%1e9;ask(0)};
  document.getElementById('cancel').onclick=()=>home();
  const bv=document.getElementById('vids');if(bv)bv.onclick=()=>cargarVideos(hostRender);
@@ -491,16 +492,25 @@ function hostEnd(){const r=ranked();
 /* ================= JUGADOR ================= */
 function startPlayer(code){
  P.code=code.toUpperCase().trim();P.hs=null;say('Conectando a '+P.code+'…');
- if(!window.Peer){say('No se pudo cargar la conexión');return}
- if(!peer||peer.destroyed){peer=new Peer();
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){P.code='';P.joined=false;say('');playerRender('No hay ninguna sala con ese código.')}else say('Error de conexión')});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
- const go=()=>{const c=peer.connect('pataquiz-'+P.code,{reliable:true});P.conn=c;
-  c.on('open',()=>{say('Sala '+P.code);c.send({type:'join',id:P.id,name:P.name})});
-  c.on('data',d=>{if(d&&d.type==='state'){P.hs=d;setTema(d.tema);playerRender()}else if(d&&d.type==='kick'){P.joined=false;P.code='';try{c.close()}catch(e){}say('');playerRender('Te han sacado de la sala.')}});
-  c.on('close',()=>{if(!P.code||P.conn!==c)return;say('Desconectado. Reintentando…');setTimeout(()=>P.code&&P.conn===c&&go(),1500)})};
- peer.open?go():peer.once('open',go);
+ if(!window.supabase){say('No se pudo cargar la conexión');return}
+ dejar(P.conn);clearInterval(P.tick);
+ const c=rtClient().channel('pataquiz-'+P.code,{config:{broadcast:{self:false},presence:{key:P.id}}});P.conn=c;
+ c.on('broadcast',{event:'s'},m=>{if(P.conn!==c)return;const d=m.payload;if(!d)return;P.hs=d;say('Sala '+P.code);setTema(d.tema);
+   // Si la sala no me tiene en la lista (p. ej. se reinició), vuelvo a entrar.
+   if(P.joined&&!(d.pl||[]).some(x=>x.id===P.id))sendP({type:'join',name:P.name});
+   playerRender()})
+  .on('broadcast',{event:'kick'},m=>{if(P.conn!==c||!m.payload||m.payload.id!==P.id)return;P.joined=false;P.code='';P.conn=null;clearInterval(P.tick);dejar(c);say('');playerRender('Te han sacado de la sala.')})
+  .subscribe(st=>{if(P.conn!==c)return;
+   if(st==='SUBSCRIBED'){say('Sala '+P.code);c.track({n:P.name});sendP({type:'join',name:P.name});if(P.ans)sendP(P.ans)}
+   else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')say('Reconectando…')});
+ // Mientras no llegue nada de la sala, se lo vuelve a pedir cada 3 segundos.
+ P.tick=setInterval(()=>{if(P.conn!==c){clearInterval(P.tick);return}if(!P.hs)sendP({type:'join',name:P.name})},3000);
 }
+function sendP(m){const c=P.conn;if(!c)return;try{c.send({type:'broadcast',event:'p',payload:{...m,id:P.id}})}catch(e){}}
+// Al volver a la pestaña (pantalla apagada, cambio de app…), se vuelve a anunciar a la sala.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||role!=='player'||!P.conn)return;
+ if(sbc&&!sbc.realtime.isConnected())sbc.realtime.connect();
+ sendP({type:'join',name:P.name});if(P.ans)sendP(P.ans)});
 function playerRender(msg){
  document.body.classList.add('jugando');
  if(!P.code||!P.joined){const pre=P.code||(location.hash||'').slice(1).replace(/[^A-Za-z]/g,'').slice(0,4).toUpperCase();
@@ -514,15 +524,15 @@ function playerRender(msg){
   document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=document.getElementById('code').value.replace(/[^A-Za-z]/g,'');const n=cleanName(nm.value);
    if(v.length!==4){playerRender('El código tiene 4 letras.');return}if(!n){playerRender('Escribe tu nombre.');return}
    P.name=n;store.set('pq-name',n);P.joined=true;role='player';
-   if(P.conn&&P.conn.open&&P.code===v.toUpperCase())P.conn.send({type:'join',id:P.id,name:P.name});else{try{P.conn&&P.conn.close()}catch(x){}P.conn=null;P.code='';startPlayer(v)}
+   if(P.conn&&P.code===v.toUpperCase())sendP({type:'join',name:P.name});else{dejar(P.conn);P.conn=null;P.code='';startPlayer(v)}
    playerRender()};return}
  const hs=P.hs;
- if(!hs){app.innerHTML=`<h2>Conectando con la sala ${esc(P.code)}…</h2><p class="lead">Si tarda mucho, revisa el código.</p><button class="b2" id="bk">Cambiar código</button>`;document.getElementById('bk').onclick=()=>{const c=P.conn;P.conn=null;P.code='';P.joined=false;try{c&&c.close()}catch(e){}playerRender()};return}
+ if(!hs){app.innerHTML=`<h2>Conectando con la sala ${esc(P.code)}…</h2><p class="lead">Si tarda mucho, revisa el código.</p><button class="b2" id="bk">Cambiar código</button>`;document.getElementById('bk').onclick=()=>{const c=P.conn;P.conn=null;P.code='';P.joined=false;clearInterval(P.tick);dejar(c);playerRender()};return}
  const me=(hs.pl||[]).find(p=>p.id===P.id);
  if(!me){app.innerHTML=`<h2>Entrando…</h2><p class="lead">Esperando a que la sala te acepte.</p>`;return}
  const nm=esc(me.name),sc=me.sc||0;
  const key=hs.ph+':'+hs.ep+':'+hs.qi;
- if(key!==P.key){P.key=key;if(hs.ph==='q'){P.t0=Date.now();P.mine=null}}
+ if(key!==P.key){P.key=key;if(hs.ph==='q'){P.t0=Date.now();P.mine=null;P.ans=null}}
  if(hs.ph==='lobby'){app.innerHTML=`<p class="meta"><span>${esc(hs.title)}</span></p><h2>¡Dentro, ${nm}!</h2><p class="lead">¿Ves tu nombre en el proyector? Empezamos enseguida.</p><button class="b2" id="ch">Cambiar nombre</button>`;document.getElementById('ch').onclick=()=>{P.joined=false;playerRender()};return}
  const pos=(hs.pl||[]).slice().sort((a,b)=>b.sc-a.sc).findIndex(p=>p.id===P.id)+1,tot=(hs.pl||[]).length;
  if(hs.ph==='end'){app.innerHTML=`<h2>Fin del juego</h2><p class="big">${pos}º</p><p class="lead">${nm}, has hecho ${sc} puntos. Mira el podio en el proyector.</p>`;return}
@@ -531,7 +541,7 @@ function playerRender(msg){
  if(hs.ph==='q'){app.innerHTML=`${head}<p class="qtext sm">${esc(q.t)}</p>
 <div class="opts play">${q.opts.map((o,i)=>`<button class="opt o${i}${P.mine===i?' mine':''}" data-a="${i}" ${P.mine!=null?'disabled':''}><span class="tag">${LET[i]}</span><span>${esc(o)}</span><span></span></button>`).join('')}</div>
 ${P.mine!=null?'<p class="lead" style="margin-top:18px">Respuesta enviada. Mira el proyector.</p>':''}`;
-  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(P.mine!=null)return;P.mine=+b.dataset.a;try{P.conn.send({type:'ans',qi:hs.qi,ep:hs.ep,a:P.mine,ms:Date.now()-P.t0})}catch(e){}playerRender()});return}
+  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(P.mine!=null)return;P.mine=+b.dataset.a;P.ans={type:'ans',qi:hs.qi,ep:hs.ep,a:P.mine,ms:Date.now()-P.t0};sendP(P.ans);playerRender()});return}
  if(hs.ph==='reveal'){const pts=me.lr,ok=pts>0;
   app.innerHTML=`${head}<p class="big ${ok?'res-ok':'res-bad'}">${pts==null||pts<0?'Sin respuesta':ok?'✓ +'+pts:'✗ Fallo'}</p>
 <p class="lead" style="margin-bottom:10px">Vas ${pos}º de ${tot}.</p>
