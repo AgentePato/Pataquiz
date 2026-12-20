@@ -1,0 +1,83 @@
+{
+  "titulo": "El cuestionario de Talo 🐶",
+  "descripcion": "Día 22 del Patadviento: Miriam respondió como si fuera Talo. ¿Cuánto conoces al perro?",
+  "tema": "navidad",
+  "tiempo": 20,
+  "barajar": true,
+  "puntos": {
+    "acierto": 3,
+    "rapidez": 0
+  },
+  "preguntas": [
+    {
+      "pregunta": "¿Cuál es la comida favorita de Talo?",
+      "respuestas": [
+        "Jamón",
+        "Lo que se caiga de la mesa",
+        "Un zapato",
+        "Pienso"
+      ],
+      "correcta": 2
+    },
+    {
+      "pregunta": "¿Cuál es el juguete favorito de Talo?",
+      "respuestas": [
+        "Un calcetín robado",
+        "Peluche",
+        "Un palo",
+        "Pelota"
+      ],
+      "correcta": 4
+    },
+    {
+      "pregunta": "¿Dónde duerme Talo?",
+      "respuestas": [
+        "Donde me pille",
+        "En mi cama",
+        "En la cama de los humanos",
+        "En el sofá"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Cómo es Talo de paseo?",
+      "respuestas": [
+        "Corro como un loco pero siempre vuelvo",
+        "Tiro de la correa hasta que me cansan",
+        "Me planto en cada portal y no hay quien me mueva",
+        "Huelo cada esquina pero nunca me pierdo"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Qué es lo que más miedo le da a Talo?",
+      "respuestas": [
+        "Los petardos",
+        "La aspiradora",
+        "El veterinario",
+        "Las moscas"
+      ],
+      "correcta": 4
+    },
+    {
+      "pregunta": "¿Qué hace Talo cuando llega alguien a casa?",
+      "respuestas": [
+        "Salto encima",
+        "Ni me inmuto",
+        "Ladro",
+        "Le traigo un juguete"
+      ],
+      "correcta": 1
+    },
+    {
+      "pregunta": "¿Quién es la persona favorita de Talo en la familia?",
+      "respuestas": [
+        "Susana",
+        "Miriam",
+        "Lucas",
+        "Raquel"
+      ],
+      "correcta": 2
+    }
+  ]
+}
