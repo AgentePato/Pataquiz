@@ -136,6 +136,9 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.92em}
 #snow span{position:absolute;top:-30px;color:light-dark(#9fb8d6,#dbe6f5);opacity:.7;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(240deg)}}
 
+.video-full{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center}
+.video-full video{width:100vw;height:100vh;object-fit:contain}
+.video-x{position:fixed;top:16px;right:16px;z-index:51}
 @media (max-width:760px){.split,.join{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:72px}}
 @media (prefers-reduced-motion:reduce){#snow{display:none!important}.bar i{transition:none}}
 </style>
@@ -187,6 +190,8 @@ function norm(d){
   // votos (opcional): {"Nombre": n}. Se enseñan al revelar, ordenados de más a menos.
   const v=q.votos&&typeof q.votos==='object'?Object.entries(q.votos).map(([n,x])=>[String(n).trim(),Math.max(0,Math.round(+x)||0)]).filter(([n,x])=>n&&x>0):[];
   if(v.length)o.votos=Object.fromEntries(v.sort((a,b)=>b[1]-a[1]));
+  // vídeo (opcional): número del vídeo que se pone al revelar. Los vídeos se cargan desde el ordenador que presenta.
+  if(+q.video>0)o.video=Math.round(+q.video);
   return o});
  return{titulo:String(d.titulo??d.title??'Sin título').trim()||'Sin título',descripcion:String(d.descripcion??d.description??'').trim(),tema:d.tema==='navidad'?'navidad':'clasico',tiempo:Math.min(240,Math.max(5,+d.tiempo||20)),barajar:d.barajar!==false,preguntas};
 }
@@ -410,11 +415,34 @@ function hostRender(){
   app.innerHTML=`<div class="meta"><span>Pregunta ${H.qi+1} de ${N}</span><span>${ok} de ${H.pl.length} aciertos</span></div>
 <div class="split"><div><p class="qtext sm">${esc(q.pregunta)}</p><div class="opts">${opts}</div>${votosHTML(q)}</div>
 <div><h3 style="margin-top:0">Clasificación</h3><ol class="rank">${ranked().slice(0,5).map(p=>`<li><span>${esc(p.name)}</span><span>${p.sc}</span></li>`).join('')||'<li><span>Sin jugadores</span><span></span></li>'}</ol></div></div>
-<div class="status"><button class="b1" id="nx">${H.qi+1<N?'Siguiente pregunta':'Ver el podio'}</button><button class="b3" id="exit">Terminar</button></div>`;
+<div class="status">${q.video?(VID[q.video]?`<button class="b2" id="vv">🎬 Ver vídeo</button>`:`<button class="b3" id="vc">🎬 Cargar vídeos</button>`):''}<button class="b1" id="nx">${H.qi+1<N?'Siguiente pregunta':'Ver el podio'}</button><button class="b3" id="exit">Terminar</button></div>`;
   document.getElementById('nx').onclick=()=>H.qi+1<N?ask(H.qi+1):finish();
+  const vv=document.getElementById('vv');if(vv)vv.onclick=()=>verVideo(q.video);
+  const vc=document.getElementById('vc');if(vc)vc.onclick=()=>cargarVideos(hostRender);
  }
  document.getElementById('exit').onclick=()=>{if(confirm('¿Terminar la partida? Se verá el podio con los puntos actuales.'))finish()};
 }
+/* ================= VÍDEOS =================
+   Se eligen desde el ordenador que presenta (no se suben a ningún sitio).
+   Cada archivo se empareja por el número del principio del nombre: «3 - lo que sea.mp4» → vídeo 3. */
+const VID={};
+const tieneVideos=()=>H.k&&H.k.preguntas.some(q=>q.video);
+const nVideos=()=>H.k.preguntas.filter(q=>q.video&&VID[q.video]).length;
+function cargarVideos(luego){
+ const inp=document.createElement('input');inp.type='file';inp.accept='video/*';inp.multiple=true;
+ inp.onchange=()=>{for(const f of inp.files){const m=f.name.match(/^\s*(\d+)/);if(!m)continue;const n=+m[1];if(VID[n])URL.revokeObjectURL(VID[n]);VID[n]=URL.createObjectURL(f)}luego&&luego()};
+ inp.click();
+}
+function verVideo(n){
+ if(!VID[n])return;
+ const o=document.createElement('div');o.className='video-full';
+ o.innerHTML=`<video src="${VID[n]}" autoplay controls playsinline></video><button class="b3 video-x" aria-label="Cerrar el vídeo">✕ Cerrar</button>`;
+ const cerrar=()=>{document.removeEventListener('keydown',tecla);o.remove()};
+ const tecla=e=>{if(e.key==='Escape')cerrar()};
+ o.querySelector('video').onended=cerrar;o.querySelector('.video-x').onclick=cerrar;document.addEventListener('keydown',tecla);
+ document.body.appendChild(o);
+}
+const filaVideos=()=>tieneVideos()?`<p class="meta"><span>🎬 Vídeos cargados: ${nVideos()} de ${H.k.preguntas.filter(q=>q.video).length}</span><button class="b3" id="vids" style="min-height:0;padding:6px 14px">Elegir los vídeos de mi ordenador</button></p>`:'';
 function hostLobby(){
  const url=base();
  app.innerHTML=`<div class="join"><div><p class="meta" style="margin:0 0 4px"><span>${esc(H.k.titulo)} · ${H.k.preguntas.length} preguntas</span></p>
@@ -422,11 +450,12 @@ function hostLobby(){
 <p class="lead">Escanead el QR o entrad en <b>${esc(url.replace(/^https?:\/\//,''))}</b>, pulsad <b>Jugar con un código</b> y escribid el código y vuestro nombre.</p></div><div id="qr" class="qr"></div></div>
 <p class="meta"><span>${H.pl.length} ${H.pl.length===1?'jugador':'jugadores'}</span>${H.pl.length?'<span>Toca un nombre para echarlo</span>':''}</p>
 <div class="chips">${H.pl.length?H.pl.map(p=>`<button class="chip${live(p)?' on':''}" data-id="${esc(p.id)}" aria-label="Echar a ${esc(p.name)}"><span class="n">${esc(p.name)}</span><span class="s">✕</span></button>`).join(''):'<p class="hint" style="grid-column:1/-1">Todavía no ha entrado nadie.</p>'}</div>
-<div class="row"><button class="b1" id="go" ${H.pl.length?'':'disabled'}>Empezar</button><button class="b3" id="cancel">Volver a mis kahoots</button></div>`;
+${filaVideos()}<div class="row"><button class="b1" id="go" ${H.pl.length?'':'disabled'}>Empezar</button><button class="b3" id="cancel">Volver a mis kahoots</button></div>`;
  if(peer&&peer.open&&window.QRCode){try{new QRCode(document.getElementById('qr'),{text:url+'#'+H.code,width:190,height:190,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const p=H.pl.find(x=>x.id===b.dataset.id);H.pl=H.pl.filter(x=>x!==p);if(p&&p.peer){const c=H.conns.get(p.peer);try{c&&c.send({type:'kick'})}catch(e){}}pub();hostRender()});
  document.getElementById('go').onclick=()=>{if(!H.pl.length)return;H.pl.forEach(p=>{p.sc=0;p.lr=-1});H.ep=Date.now()%1e9;ask(0)};
  document.getElementById('cancel').onclick=()=>home();
+ const bv=document.getElementById('vids');if(bv)bv.onclick=()=>cargarVideos(hostRender);
 }
 function ask(i){
  const q=H.k.preguntas[i];

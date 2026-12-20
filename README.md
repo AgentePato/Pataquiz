@@ -42,6 +42,7 @@ De momento no tiene contraseña. El modo VIP se recuerda en ese navegador hasta 
 ```
 
 - `correcta` empieza a contar en 1. Para varias correctas: `[1, 3]`.
+- `video` (opcional, en cada pregunta): número del vídeo que se pone al revelar. Los vídeos no se suben: en la sala de espera, el ordenador que presenta pulsa **Elegir los vídeos de mi ordenador** y se emparejan por el número del principio del nombre (`3 - lo que sea.mp4` → vídeo 3). Al revelar sale el botón **🎬 Ver vídeo**.
 - `votos` (opcional, en cada pregunta): `{"Fran": 3, "Paco": 2}`. Al revelar la respuesta, la pantalla que presenta enseña una gráfica con los votos de cada persona.
 - `tema`: `"clasico"` o `"navidad"` (con nieve).
 
