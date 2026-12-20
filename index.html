@@ -193,7 +193,11 @@ function norm(d){
   // vídeo (opcional): número del vídeo que se pone al revelar. Los vídeos se cargan desde el ordenador que presenta.
   if(+q.video>0)o.video=Math.round(+q.video);
   return o});
- return{titulo:String(d.titulo??d.title??'Sin título').trim()||'Sin título',descripcion:String(d.descripcion??d.description??'').trim(),tema:d.tema==='navidad'?'navidad':'clasico',tiempo:Math.min(240,Math.max(5,+d.tiempo||20)),barajar:d.barajar!==false,preguntas};
+ return{titulo:String(d.titulo??d.title??'Sin título').trim()||'Sin título',descripcion:String(d.descripcion??d.description??'').trim(),tema:d.tema==='navidad'?'navidad':'clasico',tiempo:Math.min(240,Math.max(5,+d.tiempo||20)),barajar:d.barajar!==false,puntos:normPuntos(d.puntos),preguntas};
+}
+// puntos (opcional): {"acierto":7,"rapidez":5}. Acertar da "acierto"; contestar rápido suma hasta "rapidez" más.
+function normPuntos(x){const a=Math.round(+x?.acierto),r=Math.round(+x?.rapidez);
+ return a>=0&&r>=0&&a+r>0&&x?{acierto:a,rapidez:r}:{acierto:500,rapidez:500};
 }
 function votosHTML(q){
  const v=q.votos?Object.entries(q.votos):[];if(!v.length)return'';
@@ -471,7 +475,7 @@ function ask(i){
 function reveal(){if(H.ph!=='q')return;clearInterval(H.timer);
  H.cnt=H.ord.map(()=>0);
  for(const p of H.pl){const a=H.ans[p.id];let pts=0;
-  if(a){H.cnt[a.a]++;if(H.cor.includes(a.a))pts=Math.round(1000*(1-a.ms/(H.secs*1000)/2))}
+  if(a){H.cnt[a.a]++;if(H.cor.includes(a.a)){const P=H.k.puntos||{acierto:500,rapidez:500};pts=P.acierto+Math.round(P.rapidez*(1-a.ms/(H.secs*1000)))}}
   p.lr=a?pts:-1;p.sc+=pts}
  H.ph='reveal';pub();hostRender()}
 function finish(){clearInterval(H.timer);H.ph='end';pub();hostRender()}

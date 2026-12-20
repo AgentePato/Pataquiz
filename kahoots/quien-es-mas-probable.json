@@ -4,6 +4,10 @@
   "tema": "navidad",
   "tiempo": 20,
   "barajar": true,
+  "puntos": {
+    "acierto": 7,
+    "rapidez": 5
+  },
   "preguntas": [
     {
       "pregunta": "¿Quién es más probable que se duerma en el sofá en plena cena de Nochebuena?",
